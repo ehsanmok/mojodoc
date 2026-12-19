@@ -1,0 +1,522 @@
+{
+  "version": "1.0.0",
+  "decl": {
+    "kind": "package",
+    "name": "demolib",
+    "summary": "A demo networking library showing nested packages.",
+    "description": "A demo networking library showing nested packages.",
+    "modules": [
+      {
+        "kind": "module",
+        "name": "__init__",
+        "summary": "A demo networking library.",
+        "description": "",
+        "functions": [],
+        "structs": [],
+        "traits": [],
+        "aliases": []
+      },
+      {
+        "kind": "module",
+        "name": "errors",
+        "summary": "Error types.",
+        "description": "",
+        "functions": [],
+        "structs": [
+          {
+            "kind": "struct",
+            "name": "DemoError",
+            "signature": "struct DemoError",
+            "summary": "The error type raised across demolib.",
+            "description": "The error type raised across demolib.\n\nExample:\n```mojo\nvar x = DemoError()\n```",
+            "parameters": [],
+            "fields": [],
+            "functions": [],
+            "deprecated": "",
+            "path": ""
+          }
+        ],
+        "traits": [],
+        "aliases": []
+      }
+    ],
+    "packages": [
+      {
+        "kind": "package",
+        "name": "net",
+        "summary": "Networking primitives: addresses and sockets.",
+        "description": "",
+        "modules": [
+          {
+            "kind": "module",
+            "name": "__init__",
+            "summary": "Networking primitives.",
+            "description": "",
+            "functions": [],
+            "structs": [],
+            "traits": [],
+            "aliases": []
+          },
+          {
+            "kind": "module",
+            "name": "address",
+            "summary": "IP address parsing and formatting.",
+            "description": "Parse and format IPv4 and IPv6 addresses.",
+            "functions": [
+              {
+                "kind": "function",
+                "name": "parse_ip",
+                "overloads": [
+                  {
+                    "kind": "function",
+                    "name": "parse_ip",
+                    "signature": "parse_ip(text: String) -> IpAddr",
+                    "summary": "Parse an IP address from text.",
+                    "description": "Parse an IP address from text. See the module docs for details.",
+                    "args": [
+                      {
+                        "kind": "argument",
+                        "name": "text",
+                        "type": "String",
+                        "description": "The address text.",
+                        "convention": "read",
+                        "passingKind": "pos_or_kw",
+                        "path": ""
+                      }
+                    ],
+                    "parameters": [],
+                    "returns": {
+                      "type": "IpAddr",
+                      "doc": "The parsed address.",
+                      "path": ""
+                    },
+                    "raises": true,
+                    "raisesDoc": "If the text is not a valid address.",
+                    "async": false,
+                    "isStatic": false,
+                    "isDef": false,
+                    "isImplicitConversion": false,
+                    "hasDefaultImplementation": false,
+                    "deprecated": "",
+                    "constraints": ""
+                  }
+                ]
+              }
+            ],
+            "structs": [
+              {
+                "kind": "struct",
+                "name": "IpAddr",
+                "signature": "struct IpAddr",
+                "summary": "An IPv4 or IPv6 address.",
+                "description": "An IPv4 or IPv6 address.\n\nExample:\n```mojo\nvar x = IpAddr()\n```",
+                "parameters": [],
+                "fields": [
+                  {
+                    "kind": "field",
+                    "name": "octets",
+                    "type": "List[UInt8]",
+                    "summary": "Raw address bytes.",
+                    "description": "",
+                    "path": ""
+                  }
+                ],
+                "functions": [
+                  {
+                    "kind": "function",
+                    "name": "is_loopback",
+                    "overloads": [
+                      {
+                        "kind": "function",
+                        "name": "is_loopback",
+                        "signature": "is_loopback(self) -> Bool",
+                        "summary": "Whether this is a loopback address.",
+                        "description": "Whether this is a loopback address. See the module docs for details.",
+                        "args": [
+                          {
+                            "kind": "argument",
+                            "name": "self",
+                            "type": "IpAddr",
+                            "description": "",
+                            "convention": "read",
+                            "passingKind": "pos_or_kw",
+                            "path": ""
+                          }
+                        ],
+                        "parameters": [],
+                        "returns": {
+                          "type": "Bool",
+                          "doc": "True for 127.0.0.1 and ::1.",
+                          "path": ""
+                        },
+                        "raises": false,
+                        "raisesDoc": "",
+                        "async": false,
+                        "isStatic": false,
+                        "isDef": false,
+                        "isImplicitConversion": false,
+                        "hasDefaultImplementation": false,
+                        "deprecated": "",
+                        "constraints": ""
+                      }
+                    ]
+                  }
+                ],
+                "deprecated": "",
+                "path": ""
+              }
+            ],
+            "traits": [],
+            "aliases": []
+          },
+          {
+            "kind": "module",
+            "name": "tcp",
+            "summary": "TCP client and server sockets.",
+            "description": "",
+            "functions": [],
+            "structs": [
+              {
+                "kind": "struct",
+                "name": "TcpStream",
+                "signature": "struct TcpStream",
+                "summary": "A connected TCP stream.",
+                "description": "A connected TCP stream.\n\nExample:\n```mojo\nvar x = TcpStream()\n```",
+                "parameters": [],
+                "fields": [
+                  {
+                    "kind": "field",
+                    "name": "fd",
+                    "type": "Int",
+                    "summary": "Underlying file descriptor.",
+                    "description": "",
+                    "path": ""
+                  }
+                ],
+                "functions": [
+                  {
+                    "kind": "function",
+                    "name": "connect",
+                    "overloads": [
+                      {
+                        "kind": "function",
+                        "name": "connect",
+                        "signature": "connect(addr: IpAddr, port: Int) -> TcpStream",
+                        "summary": "Open a connection.",
+                        "description": "Open a connection. See the module docs for details.",
+                        "args": [
+                          {
+                            "kind": "argument",
+                            "name": "addr",
+                            "type": "IpAddr",
+                            "description": "Remote address.",
+                            "convention": "read",
+                            "passingKind": "pos_or_kw",
+                            "path": ""
+                          },
+                          {
+                            "kind": "argument",
+                            "name": "port",
+                            "type": "Int",
+                            "description": "Remote port.",
+                            "convention": "read",
+                            "passingKind": "pos_or_kw",
+                            "path": ""
+                          }
+                        ],
+                        "parameters": [],
+                        "returns": {
+                          "type": "TcpStream",
+                          "doc": "The stream.",
+                          "path": ""
+                        },
+                        "raises": true,
+                        "raisesDoc": "On connection failure.",
+                        "async": false,
+                        "isStatic": true,
+                        "isDef": false,
+                        "isImplicitConversion": false,
+                        "hasDefaultImplementation": false,
+                        "deprecated": "",
+                        "constraints": ""
+                      }
+                    ]
+                  }
+                ],
+                "deprecated": "",
+                "path": ""
+              },
+              {
+                "kind": "struct",
+                "name": "TcpListener",
+                "signature": "struct TcpListener",
+                "summary": "Listens for incoming TCP connections.",
+                "description": "Listens for incoming TCP connections.\n\nExample:\n```mojo\nvar x = TcpListener()\n```",
+                "parameters": [],
+                "fields": [],
+                "functions": [],
+                "deprecated": "",
+                "path": ""
+              }
+            ],
+            "traits": [],
+            "aliases": []
+          }
+        ],
+        "packages": [
+          {
+            "kind": "package",
+            "name": "tls",
+            "summary": "Transport layer security.",
+            "description": "",
+            "modules": [
+              {
+                "kind": "module",
+                "name": "__init__",
+                "summary": "Transport layer security.",
+                "description": "",
+                "functions": [],
+                "structs": [],
+                "traits": [],
+                "aliases": []
+              },
+              {
+                "kind": "module",
+                "name": "handshake",
+                "summary": "TLS 1.3 handshake state machine.",
+                "description": "",
+                "functions": [
+                  {
+                    "kind": "function",
+                    "name": "handshake",
+                    "overloads": [
+                      {
+                        "kind": "function",
+                        "name": "handshake",
+                        "signature": "handshake(mut stream: TcpStream) -> Bool",
+                        "summary": "Run the handshake.",
+                        "description": "Run the handshake. See the module docs for details.",
+                        "args": [
+                          {
+                            "kind": "argument",
+                            "name": "stream",
+                            "type": "TcpStream",
+                            "description": "The stream.",
+                            "convention": "read",
+                            "passingKind": "pos_or_kw",
+                            "path": ""
+                          }
+                        ],
+                        "parameters": [],
+                        "returns": {
+                          "type": "Bool",
+                          "doc": "True on success.",
+                          "path": ""
+                        },
+                        "raises": false,
+                        "raisesDoc": "",
+                        "async": false,
+                        "isStatic": false,
+                        "isDef": false,
+                        "isImplicitConversion": false,
+                        "hasDefaultImplementation": false,
+                        "deprecated": "",
+                        "constraints": ""
+                      }
+                    ]
+                  }
+                ],
+                "structs": [],
+                "traits": [],
+                "aliases": []
+              }
+            ],
+            "packages": []
+          }
+        ]
+      },
+      {
+        "kind": "package",
+        "name": "http",
+        "summary": "HTTP client and server.",
+        "description": "",
+        "modules": [
+          {
+            "kind": "module",
+            "name": "__init__",
+            "summary": "HTTP client and server.",
+            "description": "",
+            "functions": [],
+            "structs": [],
+            "traits": [],
+            "aliases": []
+          },
+          {
+            "kind": "module",
+            "name": "request",
+            "summary": "HTTP request types.",
+            "description": "",
+            "functions": [],
+            "structs": [
+              {
+                "kind": "struct",
+                "name": "Request",
+                "signature": "struct Request",
+                "summary": "An HTTP request.",
+                "description": "An HTTP request.\n\nExample:\n```mojo\nvar x = Request()\n```",
+                "parameters": [],
+                "fields": [
+                  {
+                    "kind": "field",
+                    "name": "url",
+                    "type": "String",
+                    "summary": "Target URL.",
+                    "description": "",
+                    "path": ""
+                  },
+                  {
+                    "kind": "field",
+                    "name": "method",
+                    "type": "String",
+                    "summary": "HTTP method.",
+                    "description": "",
+                    "path": ""
+                  }
+                ],
+                "functions": [],
+                "deprecated": "",
+                "path": ""
+              }
+            ],
+            "traits": [
+              {
+                "kind": "trait",
+                "name": "Handler",
+                "signature": "trait Handler",
+                "summary": "Something that can handle a request.",
+                "description": "Something that can handle a request.",
+                "parameters": [],
+                "functions": [
+                  {
+                    "kind": "function",
+                    "name": "handle",
+                    "overloads": [
+                      {
+                        "kind": "function",
+                        "name": "handle",
+                        "signature": "handle(self, req: Request) -> String",
+                        "summary": "Handle the request.",
+                        "description": "Handle the request. See the module docs for details.",
+                        "args": [
+                          {
+                            "kind": "argument",
+                            "name": "self",
+                            "type": "Self",
+                            "description": "",
+                            "convention": "read",
+                            "passingKind": "pos_or_kw",
+                            "path": ""
+                          },
+                          {
+                            "kind": "argument",
+                            "name": "req",
+                            "type": "Request",
+                            "description": "",
+                            "convention": "read",
+                            "passingKind": "pos_or_kw",
+                            "path": ""
+                          }
+                        ],
+                        "parameters": [],
+                        "returns": {
+                          "type": "String",
+                          "doc": "Response body.",
+                          "path": ""
+                        },
+                        "raises": false,
+                        "raisesDoc": "",
+                        "async": false,
+                        "isStatic": false,
+                        "isDef": false,
+                        "isImplicitConversion": false,
+                        "hasDefaultImplementation": false,
+                        "deprecated": "",
+                        "constraints": ""
+                      }
+                    ]
+                  }
+                ],
+                "deprecated": "",
+                "path": ""
+              }
+            ],
+            "aliases": [
+              {
+                "kind": "alias",
+                "name": "DEFAULT_PORT",
+                "signature": "comptime DEFAULT_PORT = 80",
+                "summary": "Default HTTP port.",
+                "description": "Default HTTP port.",
+                "value": "80",
+                "parameters": [],
+                "deprecated": "",
+                "path": ""
+              }
+            ]
+          },
+          {
+            "kind": "module",
+            "name": "client",
+            "summary": "A simple blocking HTTP client.",
+            "description": "",
+            "functions": [
+              {
+                "kind": "function",
+                "name": "get",
+                "overloads": [
+                  {
+                    "kind": "function",
+                    "name": "get",
+                    "signature": "get(url: String) -> String",
+                    "summary": "Issue a GET request.",
+                    "description": "Issue a GET request. See the module docs for details.",
+                    "args": [
+                      {
+                        "kind": "argument",
+                        "name": "url",
+                        "type": "String",
+                        "description": "URL to fetch.",
+                        "convention": "read",
+                        "passingKind": "pos_or_kw",
+                        "path": ""
+                      }
+                    ],
+                    "parameters": [],
+                    "returns": {
+                      "type": "String",
+                      "doc": "Response body.",
+                      "path": ""
+                    },
+                    "raises": true,
+                    "raisesDoc": "On network failure.",
+                    "async": false,
+                    "isStatic": false,
+                    "isDef": false,
+                    "isImplicitConversion": false,
+                    "hasDefaultImplementation": false,
+                    "deprecated": "",
+                    "constraints": ""
+                  }
+                ]
+              }
+            ],
+            "structs": [],
+            "traits": [],
+            "aliases": []
+          }
+        ],
+        "packages": []
+      }
+    ]
+  }
+}

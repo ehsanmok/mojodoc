@@ -113,6 +113,8 @@ export interface BuildOptions {
   port?: number;
   repository?: string;
   baseUrl?: string;
+  /** Build from a saved `mojo doc` JSON file instead of running mojo (tests, CI, demos). */
+  fromJson?: string;
 }
 
 export async function build(options: BuildOptions): Promise<void> {
@@ -121,7 +123,7 @@ export async function build(options: BuildOptions): Promise<void> {
 
   const spinner = ora('Checking mojo installation...').start();
 
-  const mojoAvailable = await checkMojoAvailable(cwd);
+  const mojoAvailable = options.fromJson ? true : await checkMojoAvailable(cwd);
   if (!mojoAvailable) {
     spinner.fail(chalk.red('Mojo is not available. Make sure mojo is installed.'));
     process.exit(1);
@@ -157,7 +159,7 @@ export async function build(options: BuildOptions): Promise<void> {
         outDir,
         port,
         rootPkgName: pkgName,
-        watch: true,
+        watch: !options.fromJson,
         watchPath: packagePath,
         rebuildOptions: { packagePath, outDir, options, config },
       });
@@ -197,12 +199,14 @@ async function runBuildPipeline({
 }: PipelineParams): Promise<string> {
   if (spinner) spinner.text = `Extracting documentation from ${chalk.cyan(packagePath)}...`;
 
-  const { json, warnings } = await runMojoDoc({
-    path: packagePath,
-    diagnose: options.diagnose ?? true,
-    basePath: config.site.baseUrl,
-    cwd: process.cwd(),
-  });
+  const { json, warnings } = options.fromJson
+    ? { json: await readFile(resolve(options.fromJson), 'utf-8'), warnings: [] as string[] }
+    : await runMojoDoc({
+        path: packagePath,
+        diagnose: options.diagnose ?? true,
+        basePath: config.site.baseUrl,
+        cwd: process.cwd(),
+      });
 
   if (warnings.length > 0 && options.verbose) {
     spinner?.info(chalk.yellow(`${warnings.length} documentation warning(s)`));
@@ -215,7 +219,7 @@ async function runBuildPipeline({
   const parsed = parseJson(json);
 
   if (spinner) spinner.text = 'Scanning source files for docstrings...';
-  const moduleFiles = scanMojoFiles(packagePath);
+  const moduleFiles = options.fromJson ? new Map<string, string>() : scanMojoFiles(packagePath);
   const initFileContent = moduleFiles.get('__init__.mojo');
 
   if (spinner) spinner.text = 'Transforming documentation...';

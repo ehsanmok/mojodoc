@@ -28,6 +28,7 @@ program
   )
   .option('-c, --config <path>', 'Config file path')
   .option('-b, --base-url <url>', 'Base URL for assets and links (e.g., /pprint/ for GitHub Pages)')
+  .option('--from-json <file>', 'Build from a saved `mojo doc` JSON file (skips running mojo)')
   .option('--diagnose', 'Show missing docstring warnings', true)
   .option('-v, --verbose', 'Verbose output')
   .action(async (path, options) => {

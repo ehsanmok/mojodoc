@@ -1,5 +1,8 @@
 import { defineConfig } from 'vitest/config';
 import tsconfigPaths from 'vite-tsconfig-paths';
+import { fileURLToPath } from 'url';
+
+const src = (pkg: string) => fileURLToPath(new URL(`./packages/${pkg}/src/index.ts`, import.meta.url));
 
 export default defineConfig({
   plugins: [tsconfigPaths()],
@@ -14,9 +17,9 @@ export default defineConfig({
   },
   resolve: {
     alias: {
-      '@mojodoc/parser': './packages/parser/src/index.ts',
-      '@mojodoc/transform': './packages/transform/src/index.ts',
-      '@mojodoc/renderer': './packages/renderer/src/index.ts',
+      '@mojodoc/parser': src('parser'),
+      '@mojodoc/transform': src('transform'),
+      '@mojodoc/renderer': src('renderer'),
     },
   },
 });
