@@ -12,6 +12,7 @@ import {
   packageIndexTemplate,
   customAssetPath,
 } from './templates.js';
+import { buildLlmsTxt, buildLlmsFullTxt } from './llms.js';
 import { styles } from './styles.js';
 import { scripts } from './scripts.js';
 
@@ -40,6 +41,12 @@ export async function render(site: DocSite, outDir: string): Promise<void> {
 
   // Write search index
   await writeFile(join(outDir, 'search-index.json'), JSON.stringify(site.searchIndex, null, 2));
+
+  // LLM-friendly exports (https://llmstxt.org)
+  if (site.config.llms.enabled) {
+    await writeFile(join(outDir, 'llms.txt'), buildLlmsTxt(site));
+    await writeFile(join(outDir, 'llms-full.txt'), buildLlmsFullTxt(site));
+  }
 
   // Write root redirect to package index
   const redirectHtml = rootRedirectTemplate(site.rootPackage.name, site.config.baseUrl);
