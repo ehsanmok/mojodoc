@@ -43,7 +43,7 @@ Add mojodoc as a dev dependency in your Mojo project's `pixi.toml`:
 
 ```toml
 [workspace]
-channels = ["https://conda.modular.com/max-nightly", "conda-forge"]
+channels = ["https://conda.modular.com/max", "conda-forge"]
 preview = ["pixi-build"]
 
 [feature.dev.dependencies]
@@ -100,98 +100,56 @@ Source links are **auto-detected** from your git remote — no configuration nee
 | `--from-json <file>` | Build from a saved `mojo doc` JSON instead of running mojo |
 | `-v, --verbose` | Verbose output |
 
-## Configuration
+## Customization
 
-Everything is optional. Put settings in `mojodoc.toml` next to your `pixi.toml`
-(or under `[tool.mojodoc]` in `pixi.toml`). Precedence: CLI flags > `mojodoc.toml` >
-`[tool.mojodoc]` > defaults.
+Everything is optional and lives in `mojodoc.toml` next to your `pixi.toml` (or under
+`[tool.mojodoc]` in `pixi.toml`). Precedence: CLI flags > `mojodoc.toml` > `[tool.mojodoc]` > defaults.
 
 ```toml
-[site]
-title = "mylib docs"           # browser tab title
-description = "Fast things."
-base_url = "/mylib/"
-repository = "https://github.com/me/mylib"
-
 [theme]
-accent = "#7c3aed"             # any CSS color; everything derives from it
+accent = "#7c5cff"             # one color re-themes the whole site
 mode = "auto"                  # auto | light | dark
-font_sans = "'Source Serif 4', serif"
-font_mono = "'Fira Code', monospace"
-logo = "docs/logo.svg"         # paths are relative to this file
-favicon = "docs/favicon.png"
-custom_css = "docs/extra.css"  # loaded after the built-in styles
+logo = "docs/logo.svg"
 footer = "© 2026 Acme"
 
 [nav]
-order = ["core", "net"]        # listed names first, at every level
-hide = ["internal", "net.tls"] # bare names or dotted paths
-links = ["Changelog|/docs/changelog/index.html", "Discord|https://discord.gg/xyz"]  # header links
+order = ["core", "net"]        # listed names first
+hide = ["internal"]            # hide from the nav tree
+links = ["Discord|https://discord.gg/xyz"]   # header links
 
-[pages]                        # hand-written markdown pages (see below)
+[pages]                        # add guides and tutorials in markdown
 dir = "docs"
-title = "Docs"                 # label of the header link to your pages
 sections = ["Start here", "Guides", "Reference"]
 
 [llms]
-enabled = true
-summary = "One-line summary shown under the title in llms.txt."
-notes = "Anything an agent should know before using this library."
+summary = "One line an AI agent should read first."
 ```
 
-For deeper restyling, override the CSS variables in `custom_css`
-(`--ember` is the accent; `--bg-void`, `--bg-surface`, `--text-primary`, … set the surfaces).
+Fonts, a logo and favicon, custom CSS variables, navigation and the footer are all covered in
+the **[Customization guide](docs/customization.md)**.
 
 ## Guides and tutorials
 
-Add markdown pages next to the API reference by pointing `[pages] dir` at a folder:
-
-```
-docs/
-├── index.md            # becomes the site home page
-├── getting-started.md
-├── guides/
-│   ├── tcp.md
-│   └── tls.md
-└── changelog.md
-```
-
-Each file may start with optional frontmatter:
-
-```markdown
----
-title: Your first connection   # default: the first "# Heading", then the file name
-section: Start here            # default: the folder name, or "Start here"
-order: 2                       # within a section; default: alphabetical by title
-summary: One line for search and llms.txt.
----
-
-# Your first connection
-...
-```
-
-Pages get a sidebar grouped by section, an "On this page" table of contents, prev/next
-links, search, and a place in `llms.txt` / `llms-full.txt`. Link between pages with relative
-`.md` paths (`[TCP](guides/tcp.md#streams)`); they are rewritten to the generated URLs.
-The header shows `Docs`, `API` and your `[nav] links`. Without an `index.md`, the site root
-redirects to the API reference as before.
-
-## Nested packages
-
-Packages and modules of any depth get their own pages (`pkg/sub/mod/index.html`), a
-breadcrumb, and an entry in the sidebar tree, which expands to the current page.
-Package pages list their re-exports first, then every module and subpackage.
+Point `[pages] dir` at a folder of markdown files and they appear next to the API reference:
+a section-grouped sidebar, an "On this page" table of contents, prev/next links, search, and a
+home page from `index.md`. Frontmatter (`title`, `section`, `order`, `summary`) is optional.
+See **[Guides and pages](docs/guides-and-pages.md)**.
 
 ## llms.txt
 
-Each build also writes two files to the site root, following [llmstxt.org](https://llmstxt.org):
+Each build also writes `llms.txt` (an index) and `llms-full.txt` (the whole API as one markdown
+file) following [llmstxt.org](https://llmstxt.org), so AI agents can read your library without
+crawling. See **[llms.txt](docs/llms-txt.md)**.
 
-- `llms.txt` — title, summary, notes, your public API and a link to every package and module.
-- `llms-full.txt` — the complete API reference as one Markdown file (signatures, args,
-  returns, raises, fields, methods), ready to paste into an agent's context.
+## Documentation
 
-Build with `--base-url https://you.github.io/mylib/` to get absolute links. Disable with
-`[llms] enabled = false`.
+| Guide | What it covers |
+|-------|----------------|
+| [Getting started](docs/getting-started.md) | Install, generate, preview, write docstrings |
+| [Customization](docs/customization.md) | Colors, fonts, logo, CSS variables, navigation, config reference |
+| [Guides and pages](docs/guides-and-pages.md) | Tutorials, home page, frontmatter, linking |
+| [llms.txt](docs/llms-txt.md) | Agent-friendly output |
+| [Publishing](docs/publishing.md) | GitHub Pages and CI, troubleshooting |
 
 ## Writing Docstrings
 
@@ -307,6 +265,8 @@ pixi run lint-fix  # auto-fix issues
 
 # Run all checks (format + lint + tests)
 pixi run check
+
+# Requirements: pixi only. It provides Node 22+, pnpm 10+ and Mojo; no global installs.
 
 # Install pre-commit hooks
 pixi run install-pre-commit
