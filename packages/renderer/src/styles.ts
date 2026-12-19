@@ -2895,6 +2895,9 @@ body::before { display: none; }
 .module-description a,
 .package-description a { color: var(--ember); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
 
+.module-description,
+.package-description { margin-bottom: var(--space-8); }
+
 /* Inline code */
 :not(pre) > code {
   font-family: var(--font-mono);
