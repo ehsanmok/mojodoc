@@ -33,6 +33,9 @@ pixi run -e dev mojodoc ./myproject/mypackage --open
 - **Source Links** — Click `[src]` to jump to source on GitHub/GitLab
 - **Triple-Quote Docstrings** — Supports standard `"""..."""` format
 - **Zero Config** — Works out of the box, reads metadata from `pixi.toml`
+- **Site-wide Navigation** — Collapsible package/module tree, breadcrumbs, and nested packages at any depth
+- **Easy Theming** — Accent color, fonts, logo, light/dark mode and custom CSS from a few lines of TOML
+- **LLM-ready** — Generates `llms.txt` and `llms-full.txt` for your library automatically
 
 ## Installation
 
@@ -92,7 +95,63 @@ Source links are **auto-detected** from your git remote — no configuration nee
 | `-p, --port <port>` | Port for local server (default: 3000) |
 | `-r, --repository <url>` | Override repository URL for source links (auto-detected from git) |
 | `--out-dir <path>` | Output directory (default: `target/doc`) |
+| `-c, --config <path>` | Config file (default: `mojodoc.toml`) |
+| `-b, --base-url <url>` | Base URL for links, e.g. `/mylib/` for GitHub Pages or a full `https://…` URL |
+| `--from-json <file>` | Build from a saved `mojo doc` JSON instead of running mojo |
 | `-v, --verbose` | Verbose output |
+
+## Configuration
+
+Everything is optional. Put settings in `mojodoc.toml` next to your `pixi.toml`
+(or under `[tool.mojodoc]` in `pixi.toml`). Precedence: CLI flags > `mojodoc.toml` >
+`[tool.mojodoc]` > defaults.
+
+```toml
+[site]
+title = "mylib docs"           # browser tab title
+description = "Fast things."
+base_url = "/mylib/"
+repository = "https://github.com/me/mylib"
+
+[theme]
+accent = "#7c3aed"             # any CSS color; everything derives from it
+mode = "auto"                  # auto | light | dark
+font_sans = "'Source Serif 4', serif"
+font_mono = "'Fira Code', monospace"
+logo = "docs/logo.svg"         # paths are relative to this file
+favicon = "docs/favicon.png"
+custom_css = "docs/extra.css"  # loaded after the built-in styles
+footer = "© 2026 Acme"
+
+[nav]
+order = ["core", "net"]        # listed names first, at every level
+hide = ["internal", "net.tls"] # bare names or dotted paths
+
+[llms]
+enabled = true
+summary = "One-line summary shown under the title in llms.txt."
+notes = "Anything an agent should know before using this library."
+```
+
+For deeper restyling, override the CSS variables in `custom_css`
+(`--ember` is the accent; `--bg-void`, `--bg-surface`, `--text-primary`, … set the surfaces).
+
+## Nested packages
+
+Packages and modules of any depth get their own pages (`pkg/sub/mod/index.html`), a
+breadcrumb, and an entry in the sidebar tree, which expands to the current page.
+Package pages list their re-exports first, then every module and subpackage.
+
+## llms.txt
+
+Each build also writes two files to the site root, following [llmstxt.org](https://llmstxt.org):
+
+- `llms.txt` — title, summary, notes, your public API and a link to every package and module.
+- `llms-full.txt` — the complete API reference as one Markdown file (signatures, args,
+  returns, raises, fields, methods), ready to paste into an agent's context.
+
+Build with `--base-url https://you.github.io/mylib/` to get absolute links. Disable with
+`[llms] enabled = false`.
 
 ## Writing Docstrings
 
@@ -164,6 +223,8 @@ target/doc/
 ├── assets/
 │   ├── styles.css
 │   └── main.js
+├── llms.txt
+├── llms-full.txt
 └── search-index.json
 ```
 
@@ -177,6 +238,8 @@ target/doc/
 | Public API display | ❌ | ✅ Parses `__init__.mojo` |
 | Source links | ❌ | ✅ |
 | Local server | ❌ | ✅ `--open` flag |
+| Navigation tree | ❌ | ✅ nested packages |
+| `llms.txt` | ❌ | ✅ automatic |
 | Package docstrings | ❌ | ✅ |
 
 ## Development
