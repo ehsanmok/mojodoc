@@ -2898,6 +2898,21 @@ body::before { display: none; }
 .module-description,
 .package-description { margin-bottom: var(--space-8); }
 
+.package-description > * + *,
+.module-description > * + * { margin-top: var(--space-4); }
+.package-description pre,
+.module-description pre {
+  background: var(--bg-void);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: var(--space-4) var(--space-5);
+  overflow-x: auto;
+}
+.package-description h2,
+.module-description h2 { font-size: 1.3rem; margin-top: var(--space-10); }
+.package-description ul,
+.module-description ul { padding-left: var(--space-6); }
+
 /* Inline code */
 :not(pre) > code {
   font-family: var(--font-mono);
