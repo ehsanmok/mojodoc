@@ -21,10 +21,12 @@ export function buildNavTree(pkg: PackageDecl, basePath: string = ''): NavNode[]
     path: pkgPath,
     urlPath: pkgUrlPath,
     children: [],
+    summary: pkg.summary || '',
   };
 
-  // Add modules as children
-  for (const mod of pkg.modules) {
+  // Add modules as children (sorted by name for a stable, scannable tree)
+  const sortedModules = [...pkg.modules].sort((a, b) => a.name.localeCompare(b.name));
+  for (const mod of sortedModules) {
     if (mod.name === '__init__') {
       // __init__ module items go directly on the package
       pkgNode.items = getModuleNavItems(mod);
@@ -39,6 +41,7 @@ export function buildNavTree(pkg: PackageDecl, basePath: string = ''): NavNode[]
         urlPath: modUrlPath,
         children: [],
         items: getModuleNavItems(mod),
+        summary: mod.summary || '',
       });
     }
   }
@@ -48,6 +51,9 @@ export function buildNavTree(pkg: PackageDecl, basePath: string = ''): NavNode[]
     const subNodes = buildNavTree(subPkg, pkgPath);
     pkgNode.children.push(...subNodes);
   }
+
+  // Interleave modules and subpackages alphabetically
+  pkgNode.children.sort((a, b) => a.name.localeCompare(b.name));
 
   nodes.push(pkgNode);
   return nodes;
@@ -96,6 +102,14 @@ function getModuleNavItems(mod: ModuleDecl): NavItemRef[] {
   }
 
   return items;
+}
+
+/**
+ * Is `node` the page at `currentPath` or one of its ancestors?
+ * Both are slash-separated URL paths (e.g. "pkg/sub/mod").
+ */
+export function isOnPath(node: NavNode, currentPath: string): boolean {
+  return currentPath === node.urlPath || currentPath.startsWith(node.urlPath + '/');
 }
 
 /**

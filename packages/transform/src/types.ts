@@ -201,6 +201,8 @@ export interface NavNode {
   urlPath: string;
   children: NavNode[];
   items?: NavItemRef[];
+  /** One-line summary, shown as a tooltip in the nav tree */
+  summary?: string;
 }
 
 export interface NavItemRef {

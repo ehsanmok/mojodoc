@@ -8,6 +8,7 @@
 
 import type {
   DocSite,
+  NavNode,
   Module,
   FunctionItem,
   StructItem,
@@ -15,11 +16,32 @@ import type {
   AliasItem,
   PublicApiItem,
 } from '@mojodoc/transform';
+import { isOnPath } from '@mojodoc/transform';
+
+/**
+ * Render the site-wide package/module tree for the sidebar.
+ * Ancestors of the current page are expanded; the current page is marked
+ * with aria-current. Plain <details>, so it works without JavaScript.
+ */
+export function navTreeHtml(nodes: NavNode[], currentPath: string, baseUrl: string): string {
+  const render = (node: NavNode): string => {
+    const href = `${baseUrl}${node.urlPath}/index.html`;
+    const current = currentPath === node.urlPath;
+    const tip = node.summary ? ` title="${escapeHtml(node.summary)}"` : '';
+    const link = `<a href="${href}" class="nav-link${current ? ' active' : ''}"${current ? ' aria-current="page"' : ''}${tip}><span class="kind-badge ${node.type === 'package' ? 'package' : 'module'}">${node.type === 'package' ? 'pkg' : 'mod'}</span><span class="nav-name">${escapeHtml(node.name)}</span></a>`;
+    if (node.children.length === 0) {
+      return `<li class="nav-node leaf">${link}</li>`;
+    }
+    const open = isOnPath(node, currentPath) ? ' open' : '';
+    return `<li class="nav-node"><details${open} data-nav="${escapeHtml(node.urlPath)}"><summary>${link}</summary><ul class="nav-children">${node.children.map(render).join('')}</ul></details></li>`;
+  };
+  return `<ul class="nav-root">${nodes.map(render).join('')}</ul>`;
+}
 
 /**
  * Generate the main layout HTML.
  */
-export function layoutTemplate(content: string, site: DocSite, _currentPath: string): string {
+export function layoutTemplate(content: string, site: DocSite, currentPath: string): string {
   return `<!DOCTYPE html>
 <html lang="en" data-theme="light">
 <head>
@@ -84,6 +106,10 @@ export function layoutTemplate(content: string, site: DocSite, _currentPath: str
     <div class="main-container">
       <!-- Sidebar: "On this page" kind anchors, populated by JS -->
       <aside class="sidebar" id="sidebar">
+        <nav class="site-nav" aria-label="Packages and modules">
+          <div class="sidebar-kind-header">Packages</div>
+          ${navTreeHtml(site.navTree, currentPath, site.config.baseUrl)}
+        </nav>
         <div class="sidebar-kinds" id="sidebar-kinds"></div>
       </aside>
 
@@ -337,6 +363,16 @@ export function moduleTemplate(
           : ''
       }
 
+      ${detailSections(mod)}
+    </article>
+  `;
+}
+
+/**
+ * Detail sections (functions, structs, traits, aliases) for a module's items.
+ */
+function detailSections(mod: Module): string {
+  return `
       ${
         mod.functions.length > 0
           ? `
@@ -388,7 +424,6 @@ export function moduleTemplate(
       `
           : ''
       }
-    </article>
   `;
 }
 
@@ -876,8 +911,21 @@ export function aliasTemplate(alias: AliasItem): string {
  */
 export function packageIndexTemplate(
   pkg: import('@mojodoc/transform').Package,
-  baseUrl: string = '/'
+  baseUrl: string = '/',
+  parentPath: string = ''
 ): string {
+  const crumbs = parentPath.split('/').filter(Boolean);
+  const breadcrumbHtml =
+    crumbs.length > 0
+      ? `<div class="breadcrumb">${crumbs
+          .map(
+            (p, i) =>
+              `<a href="${baseUrl}${crumbs.slice(0, i + 1).join('/')}/index.html">${escapeHtml(p)}</a><span class="separator"> / </span>`
+          )
+          .join('')}<span class="breadcrumb-current">${escapeHtml(pkg.name)}</span></div>`
+      : '';
+  const initModule = pkg.modules.find((m) => m.name === '__init__');
+
   // Group public API items by kind for the re-exports overview
   const allPublicItems = pkg.publicApi.flatMap((s) => s.items);
 
@@ -886,19 +934,16 @@ export function packageIndexTemplate(
     pkg.publicApi.length > 1 ||
     (pkg.publicApi.length === 1 && pkg.publicApi[0].title !== 'Public API');
 
-  // When a package has explicit public API (from __init__.mojo re-exports),
-  // internal modules are implementation details and should not be surfaced.
-  // Only show modules/subpackages when no public API is declared (fallback for
-  // packages without __init__.mojo re-exports).
-  const hasExplicitPublicApi = pkg.publicApi.some((s) => s.items.length > 0);
-  const visibleModules = hasExplicitPublicApi
-    ? []
-    : pkg.modules.filter((m) => m.name !== '__init__');
-  const visibleSubpackages = hasExplicitPublicApi ? [] : pkg.subpackages;
+  // Always list modules and subpackages so the nested structure is
+  // discoverable; re-exports (the curated public API) still come first.
+  const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name);
+  const visibleModules = pkg.modules.filter((m) => m.name !== '__init__').sort(byName);
+  const visibleSubpackages = [...pkg.subpackages].sort(byName);
 
   return `
     <article class="package-page">
       <header class="page-header">
+        ${breadcrumbHtml}
         <h1 class="page-title">
           <span class="kind-badge package">pkg</span>
           ${escapeHtml(pkg.name)}
@@ -997,6 +1042,7 @@ export function packageIndexTemplate(
       `
           : ''
       }
+      ${initModule ? detailSections(initModule) : ''}
     </article>
   `;
 }

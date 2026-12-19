@@ -515,6 +515,32 @@ export const scripts = `
   }
 
   // ============================================================================
+  // Site nav tree: remember manual open/close, keep active link in view
+  // ============================================================================
+
+  (function initNavTree() {
+    const nav = document.querySelector('.site-nav');
+    if (!nav) return;
+    let saved = {};
+    try { saved = JSON.parse(sessionStorage.getItem('mojodoc-nav') || '{}'); } catch (e) { /* ignore */ }
+    nav.querySelectorAll('details[data-nav]').forEach(function (d) {
+      const key = d.getAttribute('data-nav');
+      // Ancestors of the current page always stay open; others restore saved state.
+      if (!d.open && saved[key]) d.open = true;
+      d.addEventListener('toggle', function () {
+        saved[key] = d.open;
+        try { sessionStorage.setItem('mojodoc-nav', JSON.stringify(saved)); } catch (e) { /* ignore */ }
+      });
+    });
+    // Clicking the link inside <summary> should navigate, not toggle.
+    nav.querySelectorAll('summary a').forEach(function (a) {
+      a.addEventListener('click', function (e) { e.stopPropagation(); });
+    });
+    const active = nav.querySelector('a[aria-current="page"]');
+    if (active && active.scrollIntoView) active.scrollIntoView({ block: 'nearest' });
+  })();
+
+  // ============================================================================
   // Scroll Progress Indicator
   // ============================================================================
 
