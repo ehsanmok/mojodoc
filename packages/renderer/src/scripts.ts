@@ -17,7 +17,9 @@ export const scripts = `
   // Load saved theme or detect system preference (default to dark)
   const savedTheme = localStorage.getItem('mojodoc-theme');
   const systemDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-  const initialTheme = savedTheme || (systemDark ? 'dark' : 'dark'); // Default dark
+  const configured = html.getAttribute('data-mode') || 'auto';
+  const initialTheme =
+    savedTheme || (configured === 'auto' ? (systemDark ? 'dark' : 'light') : configured);
   html.setAttribute('data-theme', initialTheme);
 
   themeToggle?.addEventListener('click', () => {

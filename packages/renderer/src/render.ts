@@ -2,11 +2,16 @@
  * Main renderer - generates static HTML site from DocSite.
  */
 
-import { mkdir, writeFile, rm } from 'fs/promises';
+import { mkdir, writeFile, rm, copyFile } from 'fs/promises';
 import { existsSync } from 'fs';
 import { join } from 'path';
 import type { DocSite, Module, Package } from '@mojodoc/transform';
-import { layoutTemplate, moduleTemplate, packageIndexTemplate } from './templates.js';
+import {
+  layoutTemplate,
+  moduleTemplate,
+  packageIndexTemplate,
+  customAssetPath,
+} from './templates.js';
 import { styles } from './styles.js';
 import { scripts } from './scripts.js';
 
@@ -28,6 +33,7 @@ export async function render(site: DocSite, outDir: string): Promise<void> {
 
   // Write assets
   await writeAssets(outDir);
+  await copyThemeFiles(site, outDir);
 
   // Render package index
   await renderPackage(site, site.rootPackage, outDir, '');
@@ -80,6 +86,20 @@ async function writeAssets(outDir: string): Promise<void> {
 
   await writeFile(join(assetsDir, 'styles.css'), styles);
   await writeFile(join(assetsDir, 'main.js'), scripts);
+}
+
+/**
+ * Copy user-supplied theme files (logo, favicon, custom CSS) into assets/custom/.
+ */
+async function copyThemeFiles(site: DocSite, outDir: string): Promise<void> {
+  const t = site.config.theme;
+  for (const file of [t.logo, t.favicon, t.customCss]) {
+    if (!file) continue;
+    if (!existsSync(file)) throw new Error(`Theme file not found: ${file}`);
+    const dest = join(outDir, customAssetPath(file));
+    await mkdir(join(outDir, 'assets', 'custom'), { recursive: true });
+    await copyFile(file, dest);
+  }
 }
 
 /**

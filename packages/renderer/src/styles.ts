@@ -8,7 +8,7 @@ export const styles = `
    Inferno Design System - For Mojo Documentation
    ============================================================================ */
 
-@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
 
 :root {
   /* Inferno Fire Palette */
@@ -25,7 +25,7 @@ export const styles = `
 
   /* Ember Accents */
   --ember: #ff6b35;
-  --ember-glow: #ff8f5c;
+  --ember-glow: color-mix(in srgb, var(--ember) 80%, white);
   --magma: #dc2626;
   --lava: #f59e0b;
 
@@ -35,7 +35,7 @@ export const styles = `
   --plasma-600: #7c3aed;
 
   /* Type Colors - Vibrant */
-  --color-function: #ff6b35;
+  --color-function: var(--ember);
   --color-struct: #06b6d4;
   --color-trait: #a78bfa;
   --color-alias: #fbbf24;
@@ -57,7 +57,7 @@ export const styles = `
 
   --border-subtle: rgba(255, 255, 255, 0.06);
   --border-default: rgba(255, 255, 255, 0.1);
-  --border-accent: rgba(255, 107, 53, 0.3);
+  --border-accent: color-mix(in srgb, var(--ember) 30%, transparent);
 
   /* Glass Effects */
   --glass-bg: rgba(17, 17, 20, 0.85);
@@ -65,10 +65,10 @@ export const styles = `
   --glass-blur: 20px;
 
   /* Gradients */
-  --gradient-fire: linear-gradient(135deg, #ff6b35 0%, #f97316 50%, #ea580c 100%);
+  --gradient-fire: linear-gradient(135deg, var(--ember) 0%, var(--ember-glow) 100%);
   --gradient-ember: linear-gradient(135deg, #ff8f5c 0%, #ff6b35 100%);
   --gradient-inferno: linear-gradient(135deg, #ff6b35 0%, #dc2626 50%, #7c2d12 100%);
-  --gradient-glow: radial-gradient(ellipse at center, rgba(255, 107, 53, 0.15) 0%, transparent 70%);
+  --gradient-glow: radial-gradient(ellipse at center, color-mix(in srgb, var(--ember) 15%, transparent) 0%, transparent 70%);
   --gradient-plasma: linear-gradient(135deg, #a78bfa 0%, #8b5cf6 100%);
   --gradient-cyan: linear-gradient(135deg, #22d3ee 0%, #06b6d4 100%);
 
@@ -125,12 +125,12 @@ export const styles = `
 
   --border-subtle: rgba(0, 0, 0, 0.04);
   --border-default: rgba(0, 0, 0, 0.08);
-  --border-accent: rgba(255, 107, 53, 0.2);
+  --border-accent: color-mix(in srgb, var(--ember) 20%, transparent);
 
   --glass-bg: rgba(255, 255, 255, 0.9);
   --glass-border: rgba(0, 0, 0, 0.06);
 
-  --gradient-glow: radial-gradient(ellipse at center, rgba(255, 107, 53, 0.08) 0%, transparent 70%);
+  --gradient-glow: radial-gradient(ellipse at center, color-mix(in srgb, var(--ember) 8%, transparent) 0%, transparent 70%);
 
   /* Code block colors for light mode */
   --code-bg: #f6f8fa;
@@ -318,7 +318,7 @@ body::before {
 }
 
 ::selection {
-  background: rgba(255, 107, 53, 0.3);
+  background: color-mix(in srgb, var(--ember) 30%, transparent);
   color: var(--text-primary);
 }
 
@@ -413,13 +413,13 @@ code, pre {
 
 .logo-icon {
   font-size: 1.6rem;
-  filter: drop-shadow(0 0 8px rgba(255, 107, 53, 0.5));
+  filter: drop-shadow(0 0 8px color-mix(in srgb, var(--ember) 50%, transparent));
   animation: fireGlow 2s ease-in-out infinite alternate;
 }
 
 @keyframes fireGlow {
-  from { filter: drop-shadow(0 0 8px rgba(255, 107, 53, 0.4)); transform: scale(1); }
-  to { filter: drop-shadow(0 0 16px rgba(255, 107, 53, 0.8)); transform: scale(1.05); }
+  from { filter: drop-shadow(0 0 8px color-mix(in srgb, var(--ember) 40%, transparent)); transform: scale(1); }
+  to { filter: drop-shadow(0 0 16px color-mix(in srgb, var(--ember) 80%, transparent)); transform: scale(1.05); }
 }
 
 .version {
@@ -484,7 +484,7 @@ code, pre {
   background: var(--bg-elevated);
   color: var(--text-secondary);
   transform: translateY(-1px);
-  box-shadow: 0 4px 20px rgba(255, 107, 53, 0.15);
+  box-shadow: 0 4px 20px color-mix(in srgb, var(--ember) 15%, transparent);
 }
 
 .search-trigger:hover::before {
@@ -713,7 +713,7 @@ html:not([data-theme]) .sun-icon {
 }
 
 .nav-item.function .nav-item-badge {
-  background: linear-gradient(135deg, rgba(255, 107, 53, 0.2), rgba(255, 107, 53, 0.1));
+  background: linear-gradient(135deg, color-mix(in srgb, var(--ember) 20%, transparent), color-mix(in srgb, var(--ember) 10%, transparent));
   color: var(--color-function);
 }
 .nav-item.struct .nav-item-badge {
@@ -819,7 +819,7 @@ html:not([data-theme]) .sun-icon {
 .source-link:hover {
   color: var(--ember);
   border-color: var(--ember);
-  background: rgba(255, 107, 53, 0.1);
+  background: color-mix(in srgb, var(--ember) 10%, transparent);
 }
 
 .source-link svg {
@@ -850,7 +850,7 @@ html:not([data-theme]) .sun-icon {
 .kind-badge.function, .kind-badge.fn {
   background: var(--gradient-fire);
   color: white;
-  box-shadow: 0 2px 8px rgba(255, 107, 53, 0.3);
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--ember) 30%, transparent);
 }
 .kind-badge.struct {
   background: var(--gradient-cyan);
@@ -953,7 +953,7 @@ html:not([data-theme]) .sun-icon {
 
 .item-ribbon.function {
   background: var(--gradient-fire);
-  box-shadow: 0 0 20px rgba(255, 107, 53, 0.4);
+  box-shadow: 0 0 20px color-mix(in srgb, var(--ember) 40%, transparent);
 }
 .item-ribbon.struct {
   background: var(--gradient-cyan);
@@ -1479,7 +1479,7 @@ a.type-link[href^="https://"]:hover .sig-type::after {
   font-weight: 700;
   padding: 2px 8px;
   border-radius: var(--radius-full);
-  background: linear-gradient(135deg, rgba(255, 107, 53, 0.15), rgba(255, 107, 53, 0.05));
+  background: linear-gradient(135deg, color-mix(in srgb, var(--ember) 15%, transparent), color-mix(in srgb, var(--ember) 5%, transparent));
   color: var(--ember);
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -1812,7 +1812,7 @@ a.type-link[href^="https://"]:hover .sig-type::after {
 .api-card:hover {
   border-color: var(--border-accent);
   transform: translateY(-2px);
-  box-shadow: 0 8px 24px rgba(255, 107, 53, 0.1);
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--ember) 10%, transparent);
   text-decoration: none;
 }
 
@@ -1893,9 +1893,9 @@ a.type-link[href^="https://"]:hover .sig-type::after {
   border: 1px solid var(--border-default);
   border-radius: var(--radius-xl);
   box-shadow:
-    0 0 0 1px rgba(255, 107, 53, 0.1),
+    0 0 0 1px color-mix(in srgb, var(--ember) 10%, transparent),
     0 25px 60px rgba(0, 0, 0, 0.4),
-    0 0 100px rgba(255, 107, 53, 0.1);
+    0 0 100px color-mix(in srgb, var(--ember) 10%, transparent);
   overflow: hidden;
   animation: searchSlideIn 0.2s var(--ease-out-expo);
 }
@@ -2154,7 +2154,7 @@ a.type-link[href^="https://"]:hover .sig-type::after {
 }
 
 .overview-table tbody tr:hover {
-  background: rgba(255, 107, 53, 0.04);
+  background: color-mix(in srgb, var(--ember) 4%, transparent);
 }
 
 .overview-table .ov-name {
@@ -2469,7 +2469,7 @@ a.type-link[href^="https://"]:hover .sig-type::after {
 }
 
 [data-theme="light"] .overview-table tbody tr:hover {
-  background: rgba(255, 107, 53, 0.06);
+  background: color-mix(in srgb, var(--ember) 6%, transparent);
 }
 
 [data-theme="light"] .overview-heading,
@@ -2531,13 +2531,13 @@ a.type-link[href^="https://"]:hover .sig-type::after {
 }
 
 .sidebar-kind-link:hover {
-  background: rgba(255, 107, 53, 0.06);
+  background: color-mix(in srgb, var(--ember) 6%, transparent);
   color: var(--text-primary);
 }
 
 .sidebar-kind-link.active {
   border-left-color: var(--ember);
-  background: rgba(255, 107, 53, 0.08);
+  background: color-mix(in srgb, var(--ember) 8%, transparent);
   color: var(--ember);
   font-weight: 600;
 }
@@ -2552,7 +2552,7 @@ a.type-link[href^="https://"]:hover .sig-type::after {
   min-width: 22px;
   height: 16px;
   border-radius: 3px;
-  background: rgba(255, 107, 53, 0.12);
+  background: color-mix(in srgb, var(--ember) 12%, transparent);
   color: var(--ember);
   padding: 0 3px;
   letter-spacing: 0;
@@ -2582,21 +2582,21 @@ a.type-link[href^="https://"]:hover .sig-type::after {
 
 .sidebar-kind-link.active .sidebar-kind-count {
   color: var(--ember);
-  background: rgba(255, 107, 53, 0.12);
+  background: color-mix(in srgb, var(--ember) 12%, transparent);
 }
 
 /* ── Light-mode overrides ── */
 
 [data-theme="light"] .sidebar-kind-link:hover {
-  background: rgba(255, 107, 53, 0.05);
+  background: color-mix(in srgb, var(--ember) 5%, transparent);
 }
 
 [data-theme="light"] .sidebar-kind-link.active {
-  background: rgba(255, 107, 53, 0.08);
+  background: color-mix(in srgb, var(--ember) 8%, transparent);
 }
 
 [data-theme="light"] .sidebar-kind-icon {
-  background: rgba(255, 107, 53, 0.1);
+  background: color-mix(in srgb, var(--ember) 10%, transparent);
 }
 
 [data-theme="light"] .sidebar-kind-count {
@@ -2604,7 +2604,7 @@ a.type-link[href^="https://"]:hover .sig-type::after {
 }
 
 [data-theme="light"] .sidebar-kind-link.active .sidebar-kind-count {
-  background: rgba(255, 107, 53, 0.1);
+  background: color-mix(in srgb, var(--ember) 10%, transparent);
 }
 
 /* ── Sidebar grouped items (package index + module detail) ── */
@@ -2649,25 +2649,25 @@ a.sidebar-group-label {
 }
 
 a.sidebar-group-label:hover {
-  background: rgba(255, 107, 53, 0.06);
+  background: color-mix(in srgb, var(--ember) 6%, transparent);
   color: var(--text-primary);
 }
 
 a.sidebar-group-label.active {
   border-left-color: var(--ember);
-  background: rgba(255, 107, 53, 0.08);
+  background: color-mix(in srgb, var(--ember) 8%, transparent);
   color: var(--ember);
   font-weight: 600;
 }
 
 a.sidebar-group-label.active .sidebar-kind-count {
   color: var(--ember);
-  background: rgba(255, 107, 53, 0.12);
+  background: color-mix(in srgb, var(--ember) 12%, transparent);
 }
 
 /* div label (package-index pages) – whole row is the toggle */
 div.sidebar-group-label:hover {
-  background: rgba(255, 107, 53, 0.06);
+  background: color-mix(in srgb, var(--ember) 6%, transparent);
   color: var(--text-primary);
 }
 
@@ -2690,7 +2690,7 @@ div.sidebar-group-label:hover {
 }
 
 .sidebar-fold-btn:hover {
-  background: rgba(255, 107, 53, 0.06);
+  background: color-mix(in srgb, var(--ember) 6%, transparent);
   color: var(--text-primary);
 }
 
@@ -2742,27 +2742,27 @@ div.sidebar-group-label .sidebar-chevron {
 
 .sidebar-item-link:hover {
   color: var(--text-primary);
-  background: rgba(255, 107, 53, 0.05);
+  background: color-mix(in srgb, var(--ember) 5%, transparent);
 }
 
 [data-theme="light"] div.sidebar-group-label:hover {
-  background: rgba(255, 107, 53, 0.05);
+  background: color-mix(in srgb, var(--ember) 5%, transparent);
 }
 
 [data-theme="light"] a.sidebar-group-label:hover {
-  background: rgba(255, 107, 53, 0.05);
+  background: color-mix(in srgb, var(--ember) 5%, transparent);
 }
 
 [data-theme="light"] a.sidebar-group-label.active {
-  background: rgba(255, 107, 53, 0.08);
+  background: color-mix(in srgb, var(--ember) 8%, transparent);
 }
 
 [data-theme="light"] .sidebar-fold-btn:hover {
-  background: rgba(255, 107, 53, 0.05);
+  background: color-mix(in srgb, var(--ember) 5%, transparent);
 }
 
 [data-theme="light"] .sidebar-item-link:hover {
-  background: rgba(255, 107, 53, 0.05);
+  background: color-mix(in srgb, var(--ember) 5%, transparent);
 }
 
 /* ============================================================================
@@ -2780,7 +2780,7 @@ div.sidebar-group-label .sidebar-chevron {
   padding: 0;
 }
 
-.site-nav .nav-children {
+.site-nav .snav-children {
   margin-left: 11px;
   padding-left: var(--space-2);
   border-left: 1px solid var(--border-subtle);
@@ -2809,9 +2809,9 @@ div.sidebar-group-label .sidebar-chevron {
 
 .site-nav details[open] > summary::before { transform: rotate(90deg); }
 
-.site-nav .nav-node.leaf { padding-left: 9px; }
+.site-nav .snav-node.leaf { padding-left: 9px; }
 
-.site-nav .nav-link {
+.site-nav .snav-link {
   flex: 1;
   min-width: 0;
   padding: 4px var(--space-2);
@@ -2822,23 +2822,210 @@ div.sidebar-group-label .sidebar-chevron {
   border-radius: 6px;
 }
 
-.site-nav .nav-link:hover {
-  background: rgba(255, 107, 53, 0.06);
+.site-nav .snav-link:hover {
+  background: color-mix(in srgb, var(--ember) 6%, transparent);
   color: var(--text-primary);
 }
 
-.site-nav .nav-link.active {
+.site-nav .snav-link.active {
   border-left-color: var(--ember);
-  background: rgba(255, 107, 53, 0.08);
+  background: color-mix(in srgb, var(--ember) 8%, transparent);
   color: var(--ember);
   font-weight: 600;
 }
 
-.site-nav .nav-name {
+.site-nav .snav-name {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .site-nav .kind-badge { transform: scale(0.85); transform-origin: left center; margin-right: -4px; }
+
+/* ============================================================================
+   Polish layer: reading-first typography, calm surfaces, accent-driven color.
+   Override these variables (see [theme] in mojodoc.toml) to restyle the site.
+   ============================================================================ */
+
+:root {
+  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: var(--font-sans);
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --header-height: 60px;
+  --sidebar-width: 280px;
+  --content-max-width: 820px;
+  --radius-xl: 14px;
+  --radius-lg: 10px;
+}
+
+body {
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.7;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* Flat, quiet background instead of a drifting glow */
+body::before { display: none; }
+
+.content {
+  padding: var(--space-12) var(--space-10) var(--space-16);
+  max-width: none;
+}
+.content > article,
+.content > .site-footer { max-width: var(--content-max-width); margin-inline: auto; }
+
+/* Headings */
+.page-title { font-size: 2rem; font-weight: 700; letter-spacing: -0.025em; }
+.page-header { margin-bottom: var(--space-8); padding-bottom: var(--space-6); }
+.page-summary { font-size: 1.1rem; line-height: 1.65; margin-top: var(--space-3); }
+.section-title { font-size: 1.2rem; font-weight: 650; letter-spacing: -0.01em; margin-bottom: var(--space-5); }
+.doc-section { margin-top: var(--space-10); }
+
+/* Prose */
+.item-description p,
+.module-description p,
+.package-description p,
+.item-summary { max-width: 70ch; }
+.item-description,
+.module-description,
+.package-description { color: var(--text-secondary); line-height: 1.75; }
+.item-description a,
+.module-description a,
+.package-description a { color: var(--ember); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+
+/* Inline code */
+:not(pre) > code {
+  font-family: var(--font-mono);
+  font-size: 0.86em;
+  padding: 0.12em 0.4em;
+  border-radius: 5px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+}
+
+/* Header: neutral, slim */
+.header { padding: 0 var(--space-5); }
+.logo { font-size: 1.05rem; font-weight: 650; }
+.logo-text { color: var(--text-primary); }
+.logo-img { height: 26px; width: auto; display: block; }
+.version { font-size: 0.68rem; padding: 2px var(--space-2); }
+
+/* Sidebar: calm neutral tree, accent only for the active page */
+.site-nav { padding: var(--space-5) var(--space-3) var(--space-3); }
+.site-nav .sidebar-kind-header { padding-left: var(--space-2); margin-bottom: var(--space-2); }
+.site-nav .snav-link {
+  display: flex;
+  align-items: center;
+  color: var(--text-secondary);
+  gap: 0;
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+  font-weight: 450;
+  padding: 5px var(--space-2);
+  border-left: 0;
+  text-decoration: none;
+}
+.site-nav .snav-link .kind-badge { display: none; }
+.site-nav .snav-link:hover { background: var(--bg-elevated); color: var(--text-primary); }
+.site-nav .snav-link.active {
+  background: color-mix(in srgb, var(--ember) 12%, transparent);
+  color: var(--ember);
+  font-weight: 600;
+}
+.site-nav .snav-node.leaf .snav-link::before {
+  content: '';
+  width: 5px; height: 5px;
+  margin-right: 8px; flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--text-dim);
+}
+.site-nav .snav-node.leaf .snav-link.active::before { background: var(--ember); }
+.site-nav summary .snav-link { font-weight: 550; color: var(--text-primary); }
+.site-nav summary .snav-link.active { color: var(--ember); }
+.site-nav .snav-children { margin-left: 8px; padding-left: var(--space-2); }
+
+/* Overview tables: light, scannable */
+.overview-group {
+  margin-bottom: var(--space-6);
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  overflow: visible;
+}
+.overview-group .overview-table { padding: 0; }
+.overview-heading {
+  background: transparent;
+  padding: 0 0 var(--space-2);
+  margin: 0 0 var(--space-1);
+  font-size: 0.72rem;
+  letter-spacing: 0.1em;
+}
+.overview-table { border: 0; background: transparent; }
+.overview-table tr { border-bottom: 1px solid var(--border-subtle); }
+.overview-table tr:last-child { border-bottom: 0; }
+.overview-table .ov-name { padding: var(--space-3) var(--space-4) var(--space-3) 0; vertical-align: baseline; }
+.overview-table .ov-summary { padding: var(--space-3) 0; vertical-align: baseline; font-size: 0.9rem; }
+.overview-table .ov-link { color: var(--ember); font-weight: 550; }
+.overview-table .ov-link:hover { border-bottom-color: var(--ember); }
+
+/* Kind badges: compact tags instead of glowing pills */
+.kind-badge {
+  padding: 1px 6px;
+  border-radius: 5px;
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  margin-right: var(--space-2);
+  box-shadow: none;
+}
+
+.kind-badge.function { background: color-mix(in srgb, var(--ember) 14%, transparent); color: var(--ember); box-shadow: none; border: 1px solid color-mix(in srgb, var(--ember) 28%, transparent); }
+.kind-badge.struct { background: color-mix(in srgb, var(--color-struct) 14%, transparent); color: var(--color-struct); box-shadow: none; border: 1px solid color-mix(in srgb, var(--color-struct) 28%, transparent); }
+.kind-badge.trait { background: color-mix(in srgb, var(--color-trait) 14%, transparent); color: var(--color-trait); box-shadow: none; border: 1px solid color-mix(in srgb, var(--color-trait) 28%, transparent); }
+.kind-badge.alias { background: color-mix(in srgb, var(--color-alias) 14%, transparent); color: var(--color-alias); box-shadow: none; border: 1px solid color-mix(in srgb, var(--color-alias) 28%, transparent); }
+.kind-badge.field { background: color-mix(in srgb, var(--color-field) 14%, transparent); color: var(--color-field); box-shadow: none; border: 1px solid color-mix(in srgb, var(--color-field) 28%, transparent); }
+.kind-badge.module { background: color-mix(in srgb, var(--color-module) 14%, transparent); color: var(--color-module); box-shadow: none; border: 1px solid color-mix(in srgb, var(--color-module) 28%, transparent); }
+.kind-badge.package { background: color-mix(in srgb, var(--color-module) 14%, transparent); color: var(--color-module); box-shadow: none; border: 1px solid color-mix(in srgb, var(--color-module) 28%, transparent); }
+.kind-badge.fn { background: color-mix(in srgb, var(--ember) 14%, transparent); color: var(--ember); box-shadow: none; border: 1px solid color-mix(in srgb, var(--ember) 28%, transparent); }
+
+/* Item cards: quiet, bordered, no lift */
+.doc-item {
+  padding: var(--space-6) var(--space-6) var(--space-6) var(--space-8);
+  background: var(--bg-surface);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border-radius: var(--radius-lg);
+}
+.doc-item::before { display: none; }
+.doc-item:hover { transform: none; box-shadow: none; border-color: var(--border-default); }
+.item-ribbon { width: 3px; border-radius: 0; }
+.item-title { font-size: 1.15rem; }
+.items-list { gap: var(--space-6); }
+
+/* Signatures */
+.signature-card { padding: var(--space-4) var(--space-5); border-radius: var(--radius-md); background: var(--bg-void); }
+.signature-card::before { display: none; }
+.signature { font-size: 0.86rem; line-height: 1.6; }
+pre { font-size: 0.86rem; line-height: 1.6; }
+
+/* Footer */
+.site-footer {
+  margin-top: var(--space-16);
+  padding-top: var(--space-6);
+  border-top: 1px solid var(--border-subtle);
+  display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5);
+  justify-content: space-between;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+.site-footer a { color: var(--text-secondary); text-decoration: underline; text-underline-offset: 3px; }
+
+[data-theme="light"] .signature-card { background: var(--code-bg); }
+[data-theme="light"] .doc-item { background: #fff; }
+
+@media (max-width: 1024px) {
+  .content { padding: var(--space-8) var(--space-5) var(--space-12); }
+}
 `;

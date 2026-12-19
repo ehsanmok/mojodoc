@@ -17,6 +17,27 @@ import type {
   PublicApiItem,
 } from '@mojodoc/transform';
 import { isOnPath } from '@mojodoc/transform';
+import { basename } from 'path';
+
+/** URL (relative to the site base) of a user-supplied theme file copied into assets/custom/. */
+export function customAssetPath(file: string): string {
+  return `assets/custom/${basename(file)}`;
+}
+
+/** Make a user-provided CSS value safe to inline inside a <style> declaration. */
+function cssValue(v: string): string {
+  return v.replace(/[<>{};\\]/g, '');
+}
+
+/** CSS variable overrides from [theme] config. */
+function themeStyle(site: DocSite): string {
+  const t = site.config.theme;
+  const vars: string[] = [];
+  if (t.accent) vars.push(`--ember:${cssValue(t.accent)}`);
+  if (t.fontSans) vars.push(`--font-sans:${cssValue(t.fontSans)}`);
+  if (t.fontMono) vars.push(`--font-mono:${cssValue(t.fontMono)}`);
+  return vars.length ? `<style id="mojodoc-theme">:root{${vars.join(';')}}</style>` : '';
+}
 
 /**
  * Render the site-wide package/module tree for the sidebar.
@@ -28,14 +49,14 @@ export function navTreeHtml(nodes: NavNode[], currentPath: string, baseUrl: stri
     const href = `${baseUrl}${node.urlPath}/index.html`;
     const current = currentPath === node.urlPath;
     const tip = node.summary ? ` title="${escapeHtml(node.summary)}"` : '';
-    const link = `<a href="${href}" class="nav-link${current ? ' active' : ''}"${current ? ' aria-current="page"' : ''}${tip}><span class="kind-badge ${node.type === 'package' ? 'package' : 'module'}">${node.type === 'package' ? 'pkg' : 'mod'}</span><span class="nav-name">${escapeHtml(node.name)}</span></a>`;
+    const link = `<a href="${href}" class="snav-link${current ? ' active' : ''}"${current ? ' aria-current="page"' : ''}${tip}><span class="kind-badge ${node.type === 'package' ? 'package' : 'module'}">${node.type === 'package' ? 'pkg' : 'mod'}</span><span class="snav-name">${escapeHtml(node.name)}</span></a>`;
     if (node.children.length === 0) {
-      return `<li class="nav-node leaf">${link}</li>`;
+      return `<li class="snav-node leaf">${link}</li>`;
     }
     const open = isOnPath(node, currentPath) ? ' open' : '';
-    return `<li class="nav-node"><details${open} data-nav="${escapeHtml(node.urlPath)}"><summary>${link}</summary><ul class="nav-children">${node.children.map(render).join('')}</ul></details></li>`;
+    return `<li class="snav-node"><details${open} data-nav="${escapeHtml(node.urlPath)}"><summary>${link}</summary><ul class="snav-children">${node.children.map(render).join('')}</ul></details></li>`;
   };
-  return `<ul class="nav-root">${nodes.map(render).join('')}</ul>`;
+  return `<ul class="snav-root">${nodes.map(render).join('')}</ul>`;
 }
 
 /**
@@ -43,15 +64,22 @@ export function navTreeHtml(nodes: NavNode[], currentPath: string, baseUrl: stri
  */
 export function layoutTemplate(content: string, site: DocSite, currentPath: string): string {
   return `<!DOCTYPE html>
-<html lang="en" data-theme="light">
+<html lang="en" data-theme="${site.config.theme.mode === 'light' ? 'light' : 'dark'}" data-mode="${site.config.theme.mode}">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>${escapeHtml(site.config.title || `${site.config.name} - API Documentation`)}</title>
   <meta name="description" content="${escapeHtml(site.config.description)}">
   <meta name="theme-color" content="#ff6b35">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔥</text></svg>">
+  ${
+    site.config.theme.favicon
+      ? `<link rel="icon" href="${site.config.baseUrl}${customAssetPath(site.config.theme.favicon)}">`
+      : `<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔥</text></svg>">`
+  }
+  ${site.config.llms.enabled ? `<link rel="alternate" type="text/plain" title="llms.txt" href="${site.config.baseUrl}llms.txt">` : ''}
   <link rel="stylesheet" href="${site.config.baseUrl}assets/styles.css">
+  ${themeStyle(site)}
+  ${site.config.theme.customCss ? `<link rel="stylesheet" href="${site.config.baseUrl}${customAssetPath(site.config.theme.customCss)}">` : ''}
 </head>
 <body>
   <div class="app">
@@ -64,7 +92,11 @@ export function layoutTemplate(content: string, site: DocSite, currentPath: stri
           </svg>
         </button>
         <a href="${site.config.baseUrl}" class="logo">
-          <span class="logo-icon">🔥</span>
+          ${
+            site.config.theme.logo
+              ? `<img class="logo-img" src="${site.config.baseUrl}${customAssetPath(site.config.theme.logo)}" alt="">`
+              : '<span class="logo-icon">🔥</span>'
+          }
           <span class="logo-text">${escapeHtml(site.config.name)}</span>
         </a>
         <span class="version">${escapeHtml(site.config.version)}</span>
@@ -116,6 +148,10 @@ export function layoutTemplate(content: string, site: DocSite, currentPath: stri
       <!-- Main Content -->
       <main class="content">
         ${content}
+        <footer class="site-footer">
+          <span>${site.config.theme.footer ? escapeHtml(site.config.theme.footer) : `${escapeHtml(site.config.name)} ${escapeHtml(site.config.version)}`}</span>
+          <span>${site.config.llms.enabled ? `<a href="${site.config.baseUrl}llms.txt">llms.txt</a> · ` : ''}Generated by <a href="https://github.com/ehsanmok/mojodoc" target="_blank" rel="noopener">mojodoc</a></span>
+        </footer>
       </main>
     </div>
   </div>
