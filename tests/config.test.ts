@@ -81,6 +81,20 @@ describe('loadConfig', () => {
   });
 });
 
+describe('pages config', () => {
+  it('resolves the pages dir and parses header links', async () => {
+    const dir = project({
+      'mojodoc.toml': `[pages]\ndir = "docs"\ntitle = "Guides"\nsections = ["A", "B"]\n[nav]\nlinks = ["Blog|/blog/", "Repo|https://x.dev/r", "bad"]\n`,
+    });
+    const cfg = await loadConfig(undefined, dir);
+    expect(cfg.pages).toEqual({ dir: resolve(dir, 'docs'), title: 'Guides', sections: ['A', 'B'] });
+    expect(cfg.nav.links).toEqual([
+      { label: 'Blog', url: '/blog/' },
+      { label: 'Repo', url: 'https://x.dev/r' },
+    ]);
+  });
+});
+
 describe('nav config', () => {
   const json = readFileSync(resolve(__dirname, 'fixtures/nested.json'), 'utf-8');
 

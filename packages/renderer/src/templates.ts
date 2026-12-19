@@ -15,8 +15,9 @@ import type {
   TraitItem,
   AliasItem,
   PublicApiItem,
+  DocPage,
 } from '@mojodoc/transform';
-import { isOnPath } from '@mojodoc/transform';
+import { isOnPath, pageHref } from '@mojodoc/transform';
 import { basename } from 'path';
 
 /** URL (relative to the site base) of a user-supplied theme file copied into assets/custom/. */
@@ -59,10 +60,83 @@ export function navTreeHtml(nodes: NavNode[], currentPath: string, baseUrl: stri
   return `<ul class="snav-root">${nodes.map(render).join('')}</ul>`;
 }
 
+/** Section-grouped list of hand-written pages for the sidebar. */
+export function pagesNavHtml(site: DocSite, currentPath: string): string {
+  if (site.pages.length === 0) return '';
+  const sections: Array<{ name: string; pages: DocPage[] }> = [];
+  for (const page of site.pages) {
+    const last = sections[sections.length - 1];
+    if (last && last.name === page.section) last.pages.push(page);
+    else sections.push({ name: page.section, pages: [page] });
+  }
+  return sections
+    .map(
+      (sec) => `
+        <nav class="site-nav pages-nav" aria-label="${escapeHtml(sec.name)}">
+          <div class="sidebar-kind-header">${escapeHtml(sec.name)}</div>
+          <ul class="snav-root">${sec.pages
+            .map((p) => {
+              const current = p.urlPath === currentPath && isPageRoute(site, currentPath);
+              return `<li class="snav-node leaf"><a href="${pageHref(site.config.baseUrl, p)}" class="snav-link${current ? ' active' : ''}"${current ? ' aria-current="page"' : ''}><span class="snav-name">${escapeHtml(p.title)}</span></a></li>`;
+            })
+            .join('')}</ul>
+        </nav>`
+    )
+    .join('');
+}
+
+/** Is `currentPath` the URL path of a hand-written page (and not an API page)? */
+function isPageRoute(site: DocSite, currentPath: string): boolean {
+  return site.pages.some((p) => p.urlPath === currentPath);
+}
+
+/** Header links: guides, API reference, then user-configured links. */
+function headerNavHtml(site: DocSite, currentPath: string): string {
+  const { baseUrl } = site.config;
+  const links: Array<{ label: string; href: string; active: boolean; external: boolean }> = [];
+  if (site.pages.length > 0) {
+    const home = site.pages.find((p) => p.slug === 'index') ?? site.pages[0];
+    links.push({
+      label: site.config.pages.title,
+      href: pageHref(baseUrl, home),
+      active: isPageRoute(site, currentPath),
+      external: false,
+    });
+    links.push({
+      label: 'API',
+      href: `${baseUrl}${site.rootPackage.name}/index.html`,
+      active: !isPageRoute(site, currentPath),
+      external: false,
+    });
+  }
+  for (const l of site.config.nav.links) {
+    const external = /^[a-z][a-z0-9+.-]*:/i.test(l.url);
+    links.push({
+      label: l.label,
+      href: external ? l.url : `${baseUrl}${l.url.replace(/^\//, '')}`,
+      active: false,
+      external,
+    });
+  }
+  if (links.length === 0) return '';
+  return `<nav class="header-nav" aria-label="Site">${links
+    .map(
+      (l) =>
+        `<a href="${escapeHtml(l.href)}" class="header-nav-link${l.active ? ' active' : ''}"${l.external ? ' target="_blank" rel="noopener"' : ''}>${escapeHtml(l.label)}</a>`
+    )
+    .join('')}</nav>`;
+}
+
 /**
  * Generate the main layout HTML.
+ * `sidebarExtra` is static HTML for the "On this page" panel (used by pages).
  */
-export function layoutTemplate(content: string, site: DocSite, currentPath: string): string {
+export function layoutTemplate(
+  content: string,
+  site: DocSite,
+  currentPath: string,
+  sidebarExtra: string = ''
+): string {
   return `<!DOCTYPE html>
 <html lang="en" data-theme="${site.config.theme.mode === 'light' ? 'light' : 'dark'}" data-mode="${site.config.theme.mode}">
 <head>
@@ -100,6 +174,7 @@ export function layoutTemplate(content: string, site: DocSite, currentPath: stri
           <span class="logo-text">${escapeHtml(site.config.name)}</span>
         </a>
         <span class="version">${escapeHtml(site.config.version)}</span>
+        ${headerNavHtml(site, currentPath)}
       </div>
       <div class="header-center">
         <button class="search-trigger" id="search-trigger">
@@ -138,11 +213,12 @@ export function layoutTemplate(content: string, site: DocSite, currentPath: stri
     <div class="main-container">
       <!-- Sidebar: "On this page" kind anchors, populated by JS -->
       <aside class="sidebar" id="sidebar">
+        ${pagesNavHtml(site, currentPath)}
         <nav class="site-nav" aria-label="Packages and modules">
-          <div class="sidebar-kind-header">Packages</div>
+          <div class="sidebar-kind-header">${site.pages.length > 0 ? 'API reference' : 'Packages'}</div>
           ${navTreeHtml(site.navTree, currentPath, site.config.baseUrl)}
         </nav>
-        <div class="sidebar-kinds" id="sidebar-kinds"></div>
+        <div class="sidebar-kinds" id="sidebar-kinds"${sidebarExtra ? ' data-static="1"' : ''}>${sidebarExtra}</div>
       </aside>
 
       <!-- Main Content -->
@@ -179,6 +255,45 @@ export function layoutTemplate(content: string, site: DocSite, currentPath: stri
   <script src="${site.config.baseUrl}assets/main.js"></script>
 </body>
 </html>`;
+}
+
+/** Content of a hand-written page: breadcrumb, title, prose, prev/next. */
+export function pageTemplate(page: DocPage, site: DocSite): { html: string; toc: string } {
+  const { baseUrl } = site.config;
+  const i = site.pages.indexOf(page);
+  const prev = i > 0 ? site.pages[i - 1] : null;
+  const next = i >= 0 && i < site.pages.length - 1 ? site.pages[i + 1] : null;
+  const card = (p: DocPage, dir: 'prev' | 'next') => `
+      <a class="page-nav-link ${dir}" href="${pageHref(baseUrl, p)}">
+        <span class="page-nav-label">${dir === 'prev' ? 'Previous' : 'Next'}</span>
+        <span class="page-nav-title">${escapeHtml(p.title)}</span>
+      </a>`;
+  const html = `
+    <article class="doc-page">
+      <header class="page-header">
+        <div class="breadcrumb">
+          <span>${escapeHtml(page.section)}</span><span class="separator"> / </span><span class="breadcrumb-current">${escapeHtml(page.title)}</span>
+        </div>
+        <h1 class="page-title">${escapeHtml(page.title)}</h1>
+        ${page.summary ? `<p class="page-summary">${escapeHtml(page.summary)}</p>` : ''}
+      </header>
+      <div class="prose">${page.html}</div>
+      ${
+        prev || next
+          ? `<nav class="page-nav" aria-label="Previous and next page">${prev ? card(prev, 'prev') : '<span></span>'}${next ? card(next, 'next') : '<span></span>'}</nav>`
+          : ''
+      }
+    </article>`;
+  const toc =
+    page.headings.length > 0
+      ? `<div class="sidebar-kind-header">On this page</div><ul class="page-toc">${page.headings
+          .map(
+            (h) =>
+              `<li class="toc-l${h.level}"><a href="#${h.id}" class="toc-link">${escapeHtml(h.text)}</a></li>`
+          )
+          .join('')}</ul>`
+      : '';
+  return { html, toc };
 }
 
 /**

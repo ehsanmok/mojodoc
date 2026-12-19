@@ -38,6 +38,13 @@ export interface ModocConfig {
   nav: {
     order: string[];
     hide: string[];
+    links: Array<{ label: string; url: string }>;
+  };
+  pages: {
+    /** Absolute directory of markdown pages; unset means no pages. */
+    dir?: string;
+    title: string;
+    sections: string[];
   };
   llms: {
     enabled: boolean;
@@ -53,7 +60,8 @@ function defaultConfig(): ModocConfig {
     output: { dir: 'target/doc' },
     site: { title: '', description: '', baseUrl: '/', editLink: false },
     theme: { mode: 'auto' },
-    nav: { order: [], hide: [] },
+    nav: { order: [], hide: [], links: [] },
+    pages: { title: 'Docs', sections: [] },
     llms: { enabled: true },
   };
 }
@@ -95,6 +103,21 @@ export function applyUserConfig(config: ModocConfig, user: TomlTable, root: stri
   const nav = table(user.nav);
   config.nav.order = strList(nav.order) ?? config.nav.order;
   config.nav.hide = strList(nav.hide) ?? config.nav.hide;
+  const links = strList(nav.links);
+  if (links) {
+    config.nav.links = links
+      .map((entry) => {
+        const i = entry.indexOf('|');
+        return i > 0 ? { label: entry.slice(0, i).trim(), url: entry.slice(i + 1).trim() } : null;
+      })
+      .filter((l): l is { label: string; url: string } => l !== null && l.url !== '');
+  }
+
+  const pages = table(user.pages);
+  const pagesDir = str(pages.dir);
+  if (pagesDir) config.pages.dir = resolve(root, pagesDir);
+  config.pages.title = str(pages.title) ?? config.pages.title;
+  config.pages.sections = strList(pages.sections) ?? config.pages.sections;
 
   const llms = table(user.llms);
   if (typeof llms.enabled === 'boolean') config.llms.enabled = llms.enabled;

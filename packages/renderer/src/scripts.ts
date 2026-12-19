@@ -141,7 +141,7 @@ export const scripts = `
 
     const baseUrl = window.BASE_URL || '/';
     searchResults.innerHTML = results.map((item, idx) => \`
-      <a href="\${baseUrl}\${item.urlPath}/index.html#\${item.anchor}"
+      <a href="\${baseUrl}\${item.urlPath ? item.urlPath + '/' : ''}index.html\${item.anchor ? '#' + item.anchor : ''}"
          class="search-result \${idx === selectedIndex ? 'selected' : ''}"
          data-index="\${idx}">
         <div class="search-result-header">
@@ -177,7 +177,8 @@ export const scripts = `
       trait: 'tr',
       alias: 'al',
       field: 'fd',
-      method: 'fn'
+      method: 'fn',
+      page: 'pg'
     };
     return labels[kind] || kind.slice(0, 2);
   }
@@ -333,7 +334,7 @@ export const scripts = `
 
   function buildSidebarKinds() {
     const kindsPanel = document.getElementById('sidebar-kinds');
-    if (!kindsPanel) return;
+    if (!kindsPanel || kindsPanel.dataset.static) return;
     const content = document.querySelector('.content');
     if (!content) return;
 

@@ -11,6 +11,7 @@ import {
   moduleTemplate,
   packageIndexTemplate,
   customAssetPath,
+  pageTemplate,
 } from './templates.js';
 import { buildLlmsTxt, buildLlmsFullTxt } from './llms.js';
 import { styles } from './styles.js';
@@ -48,7 +49,16 @@ export async function render(site: DocSite, outDir: string): Promise<void> {
     await writeFile(join(outDir, 'llms-full.txt'), buildLlmsFullTxt(site));
   }
 
-  // Write root redirect to package index
+  // Hand-written pages (guides, tutorials)
+  for (const page of site.pages) {
+    const { html, toc } = pageTemplate(page, site);
+    const dir = join(outDir, page.urlPath);
+    await mkdir(dir, { recursive: true });
+    await writeFile(join(dir, 'index.html'), layoutTemplate(html, site, page.urlPath, toc));
+  }
+
+  // The root is the home page when there is one (index.md), else a redirect to the API docs
+  if (site.pages.some((p) => p.slug === 'index')) return;
   const redirectHtml = rootRedirectTemplate(site.rootPackage.name, site.config.baseUrl);
   await writeFile(join(outDir, 'index.html'), redirectHtml);
 }

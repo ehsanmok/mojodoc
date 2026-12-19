@@ -19,6 +19,7 @@ import type {
   ThemeConfig,
   NavConfig,
   LlmsConfig,
+  PagesConfig,
   Package,
   Module,
   FunctionItem,
@@ -42,6 +43,7 @@ import {
 } from './markdown.js';
 import { buildNavTree, toAnchor } from './nav-tree.js';
 import { buildSearchIndex } from './search-index.js';
+import { buildPages, pageSearchItems, type PageSource } from './pages.js';
 import {
   parseInitFile,
   buildPublicApi,
@@ -61,6 +63,9 @@ export interface TransformOptions {
   theme?: Partial<ThemeConfig>;
   nav?: Partial<NavConfig>;
   llms?: Partial<LlmsConfig>;
+  pagesConfig?: Partial<PagesConfig>;
+  /** Hand-written markdown pages (path relative to the pages dir + content). */
+  pages?: PageSource[];
   /** Content of the package's __init__.mojo file for extracting public API */
   initFileContent?: string;
   /** Map of relative file paths to their content for extracting module docstrings */
@@ -145,8 +150,9 @@ export function transform(doc: MojoDocOutput, options: TransformOptions = {}): D
     repository: options.repository,
     editLink: options.editLink ?? false,
     theme: { mode: 'auto', ...options.theme },
-    nav: { order: [], hide: [], ...options.nav },
+    nav: { order: [], hide: [], links: [], ...options.nav },
     llms: { enabled: true, ...options.llms },
+    pages: { title: 'Docs', sections: [], ...options.pagesConfig },
   };
 
   // Build navigation tree
@@ -165,10 +171,13 @@ export function transform(doc: MojoDocOutput, options: TransformOptions = {}): D
         ];
 
   // Build search index
+  const pages = buildPages(options.pages ?? [], baseUrl, config.pages);
   const searchIndex = buildSearchIndex(allModules);
+  searchIndex.items.unshift(...pageSearchItems(pages));
 
   return {
     config,
+    pages,
     rootPackage,
     searchIndex,
     navTree,

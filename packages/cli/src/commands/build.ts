@@ -2,7 +2,7 @@
  * Build command - generates documentation.
  */
 
-import { resolve, extname, dirname, join, relative } from 'path';
+import { resolve, extname, dirname, join, relative, sep } from 'path';
 import { createServer, type IncomingMessage, type ServerResponse } from 'http';
 import { readFile, stat, watch } from 'fs/promises';
 import chalk from 'chalk';
@@ -84,6 +84,26 @@ function scanMojoFiles(dir: string, baseDir: string = dir): Map<string, string> 
   }
 
   return files;
+}
+
+/**
+ * Read every markdown page under `dir` (paths relative to `dir`, "/"-separated).
+ */
+function scanPages(dir: string, base: string = dir): Array<{ path: string; content: string }> {
+  const out: Array<{ path: string; content: string }> = [];
+  if (!existsSync(dir)) return out;
+  for (const entry of readdirSync(dir).sort()) {
+    if (entry.startsWith('.') || entry === 'node_modules') continue;
+    const full = join(dir, entry);
+    if (statSync(full).isDirectory()) out.push(...scanPages(full, base));
+    else if (entry.toLowerCase().endsWith('.md')) {
+      out.push({
+        path: relative(base, full).split(sep).join('/'),
+        content: readFileSync(full, 'utf-8'),
+      });
+    }
+  }
+  return out;
 }
 
 /**
@@ -234,6 +254,8 @@ async function runBuildPipeline({
     theme: config.theme,
     nav: config.nav,
     llms: config.llms,
+    pagesConfig: { title: config.pages.title, sections: config.pages.sections },
+    pages: config.pages.dir ? scanPages(config.pages.dir) : [],
     initFileContent,
     moduleFiles,
   });
@@ -313,19 +335,24 @@ function startServer(opts: ServerOptions): Promise<void> {
 
     // Node 18+ supports recursive watching natively (including macOS via FSEvents).
     // `fs/promises` watch returns an AsyncIterable directly.
-    (async () => {
-      try {
-        const watcher = watch(watchPath, { recursive: true });
-        for await (const event of watcher) {
-          if (typeof event.filename === 'string' && event.filename.endsWith('.mojo')) {
-            triggerRebuild();
+    const pagesDir = rebuildOptions.config.pages.dir;
+    const targets: Array<[string, string]> = [[watchPath, '.mojo']];
+    if (pagesDir && existsSync(pagesDir)) targets.push([pagesDir, '.md']);
+    for (const [target, ext] of targets) {
+      (async () => {
+        try {
+          const watcher = watch(target, { recursive: true });
+          for await (const event of watcher) {
+            if (typeof event.filename === 'string' && event.filename.endsWith(ext)) {
+              triggerRebuild();
+            }
           }
+        } catch (err: unknown) {
+          const msg = err instanceof Error ? err.message : String(err);
+          console.warn(chalk.yellow('File watcher failed:'), msg);
         }
-      } catch (err: unknown) {
-        const msg = err instanceof Error ? err.message : String(err);
-        console.warn(chalk.yellow('File watcher failed:'), msg);
-      }
-    })();
+      })();
+    }
 
     console.log(chalk.dim(`  Watching ${watchPath} for changes...`));
   }

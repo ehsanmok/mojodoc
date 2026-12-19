@@ -18,6 +18,7 @@ import type {
   TraitItem,
   AliasItem,
 } from '@mojodoc/transform';
+import { pageHref } from '@mojodoc/transform';
 
 const pageUrl = (site: DocSite, urlPath: string, anchor?: string): string =>
   `${site.config.baseUrl}${urlPath}/index.html${anchor ? `#${anchor}` : ''}`;
@@ -58,6 +59,17 @@ export function buildLlmsTxt(site: DocSite): string {
     ''
   );
   if (site.config.llms.notes) out.push(site.config.llms.notes.trim(), '');
+
+  if (site.pages.length > 0) {
+    const sections = [...new Set(site.pages.map((p) => p.section))];
+    for (const section of sections) {
+      out.push(`## ${section}`, '');
+      for (const p of site.pages.filter((x) => x.section === section)) {
+        out.push(linkLine(p.title, pageHref(site.config.baseUrl, p), p.summary));
+      }
+      out.push('');
+    }
+  }
 
   const apiItems = site.rootPackage.publicApi.flatMap((s) => s.items);
   if (apiItems.length > 0) {
@@ -202,6 +214,11 @@ export function buildLlmsFullTxt(site: DocSite): string {
   if (site.config.llms.notes) out.push(site.config.llms.notes.trim(), '');
   const rootDesc = site.rootPackage.description;
   if (rootDesc) out.push(rootDesc.trim(), '');
+
+  for (const p of site.pages) {
+    out.push(`## ${p.section}: ${p.title}`, '', `Page: ${pageHref(site.config.baseUrl, p)}`, '');
+    if (p.markdown.trim()) out.push(p.markdown.trim(), '');
+  }
 
   for (const pkg of walkPackages(site.rootPackage)) {
     for (const mod of realModules(pkg)) out.push(...moduleMarkdown(site, mod));

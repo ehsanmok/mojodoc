@@ -127,6 +127,43 @@ export function renderMarkdown(markdown: string): string {
   return '';
 }
 
+export interface PageHeading {
+  level: number;
+  id: string;
+  text: string;
+}
+
+const stripTags = (html: string): string => html.replace(/<[^>]*>/g, '').trim();
+
+const slugify = (text: string): string =>
+  text
+    .toLowerCase()
+    .replace(/&[a-z]+;/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+
+/**
+ * Render a hand-written markdown page (not a docstring): plain GitHub-flavoured
+ * markdown with highlighted code, and anchored, collected h2/h3 headings for
+ * the "On this page" table of contents.
+ */
+export function renderPageMarkdown(markdown: string): { html: string; headings: PageHeading[] } {
+  const raw = marked.parse(markdown);
+  let html = typeof raw === 'string' ? raw : '';
+  const headings: PageHeading[] = [];
+  const used = new Map<string, number>();
+  html = html.replace(/<h([23])>([\s\S]*?)<\/h\1>/g, (_m, lvl: string, inner: string) => {
+    const text = stripTags(inner);
+    const base = slugify(text) || 'section';
+    const n = used.get(base) ?? 0;
+    used.set(base, n + 1);
+    const id = n === 0 ? base : `${base}-${n}`;
+    headings.push({ level: Number(lvl), id, text });
+    return `<h${lvl} id="${id}">${inner}<a class="heading-anchor" href="#${id}" aria-label="Link to this section">#</a></h${lvl}>`;
+  });
+  return { html, headings };
+}
+
 /**
  * Preprocess docstring markdown for Mojo-specific patterns.
  *

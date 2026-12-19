@@ -126,6 +126,12 @@ footer = "© 2026 Acme"
 [nav]
 order = ["core", "net"]        # listed names first, at every level
 hide = ["internal", "net.tls"] # bare names or dotted paths
+links = ["Changelog|/docs/changelog/index.html", "Discord|https://discord.gg/xyz"]  # header links
+
+[pages]                        # hand-written markdown pages (see below)
+dir = "docs"
+title = "Docs"                 # label of the header link to your pages
+sections = ["Start here", "Guides", "Reference"]
 
 [llms]
 enabled = true
@@ -135,6 +141,40 @@ notes = "Anything an agent should know before using this library."
 
 For deeper restyling, override the CSS variables in `custom_css`
 (`--ember` is the accent; `--bg-void`, `--bg-surface`, `--text-primary`, … set the surfaces).
+
+## Guides and tutorials
+
+Add markdown pages next to the API reference by pointing `[pages] dir` at a folder:
+
+```
+docs/
+├── index.md            # becomes the site home page
+├── getting-started.md
+├── guides/
+│   ├── tcp.md
+│   └── tls.md
+└── changelog.md
+```
+
+Each file may start with optional frontmatter:
+
+```markdown
+---
+title: Your first connection   # default: the first "# Heading", then the file name
+section: Start here            # default: the folder name, or "Start here"
+order: 2                       # within a section; default: alphabetical by title
+summary: One line for search and llms.txt.
+---
+
+# Your first connection
+...
+```
+
+Pages get a sidebar grouped by section, an "On this page" table of contents, prev/next
+links, search, and a place in `llms.txt` / `llms-full.txt`. Link between pages with relative
+`.md` paths (`[TCP](guides/tcp.md#streams)`); they are rewritten to the generated URLs.
+The header shows `Docs`, `API` and your `[nav] links`. Without an `index.md`, the site root
+redirects to the API reference as before.
 
 ## Nested packages
 

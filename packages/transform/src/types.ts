@@ -10,6 +10,8 @@ import type { DocItemKind } from '@mojodoc/parser';
 
 export interface DocSite {
   config: SiteConfig;
+  /** Hand-written markdown pages (guides, tutorials), in sidebar order. */
+  pages: DocPage[];
   rootPackage: Package;
   searchIndex: SearchIndex;
   navTree: NavNode[];
@@ -27,6 +29,7 @@ export interface SiteConfig {
   theme: ThemeConfig;
   nav: NavConfig;
   llms: LlmsConfig;
+  pages: PagesConfig;
 }
 
 /** Look and feel. Every field is optional; defaults give the stock theme. */
@@ -48,7 +51,39 @@ export interface ThemeConfig {
   footer?: string;
 }
 
+/** Extra link in the header bar. */
+export interface NavLink {
+  label: string;
+  /** Absolute URL, or a path starting with "/" (relative to the site base URL). */
+  url: string;
+}
+
+export interface PagesConfig {
+  /** Label of the header link to the guides, e.g. "Docs". */
+  title: string;
+  /** Section names in sidebar order; unlisted sections follow alphabetically. */
+  sections: string[];
+}
+
+/** A hand-written markdown page. */
+export interface DocPage {
+  /** Path without extension, e.g. "guides/getting-started"; "index" is the home page. */
+  slug: string;
+  /** URL directory relative to the site base: "docs/guides/getting-started", "" for home. */
+  urlPath: string;
+  title: string;
+  section: string;
+  order: number;
+  summary: string;
+  /** Markdown body without frontmatter or the leading H1. */
+  markdown: string;
+  html: string;
+  headings: Array<{ level: number; id: string; text: string }>;
+}
+
 export interface NavConfig {
+  /** Extra links shown in the header bar. */
+  links: NavLink[];
   /** Names listed first (in this order) at every level of the tree. */
   order: string[];
   /** Names or dotted paths (e.g. "net.tls") to hide from the nav tree. */
@@ -258,7 +293,7 @@ export interface SearchIndex {
 
 export interface SearchItem {
   id: string;
-  kind: DocItemKind;
+  kind: DocItemKind | 'page';
   name: string;
   fullPath: string;
   urlPath: string;
