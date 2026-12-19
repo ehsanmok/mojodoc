@@ -230,6 +230,10 @@ async function runBuildPipeline({
     baseUrl: options.baseUrl || config.site.baseUrl,
     repository: options.repository || config.site.repository,
     editLink: config.site.editLink,
+    title: config.site.title,
+    theme: config.theme,
+    nav: config.nav,
+    llms: config.llms,
     initFileContent,
     moduleFiles,
   });

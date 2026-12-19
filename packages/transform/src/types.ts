@@ -18,11 +18,48 @@ export interface DocSite {
 
 export interface SiteConfig {
   name: string;
+  title?: string;
   version: string;
   description: string;
   baseUrl: string;
   repository?: string;
   editLink: boolean;
+  theme: ThemeConfig;
+  nav: NavConfig;
+  llms: LlmsConfig;
+}
+
+/** Look and feel. Every field is optional; defaults give the stock theme. */
+export interface ThemeConfig {
+  /** Accent color (any CSS color), e.g. "#7c3aed". */
+  accent?: string;
+  /** Initial color scheme. "auto" follows the OS. */
+  mode: 'auto' | 'light' | 'dark';
+  /** Font stacks (any CSS font-family value). */
+  fontSans?: string;
+  fontMono?: string;
+  /** Header logo image (path resolved by the CLI to an absolute file). */
+  logo?: string;
+  /** Favicon image (path resolved by the CLI to an absolute file). */
+  favicon?: string;
+  /** Extra stylesheet appended after the built-in one. */
+  customCss?: string;
+  /** Footer text (plain text). */
+  footer?: string;
+}
+
+export interface NavConfig {
+  /** Names listed first (in this order) at every level of the tree. */
+  order: string[];
+  /** Names or dotted paths (e.g. "net.tls") to hide from the nav tree. */
+  hide: string[];
+}
+
+export interface LlmsConfig {
+  enabled: boolean;
+  title?: string;
+  summary?: string;
+  notes?: string;
 }
 
 // ============================================================================

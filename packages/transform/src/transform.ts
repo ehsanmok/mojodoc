@@ -16,6 +16,9 @@ import type {
 import type {
   DocSite,
   SiteConfig,
+  ThemeConfig,
+  NavConfig,
+  LlmsConfig,
   Package,
   Module,
   FunctionItem,
@@ -50,9 +53,14 @@ export interface TransformOptions {
   name?: string;
   version?: string;
   description?: string;
+  /** Browser-tab title; defaults to "<name> - API Documentation". */
+  title?: string;
   baseUrl?: string;
   repository?: string;
   editLink?: boolean;
+  theme?: Partial<ThemeConfig>;
+  nav?: Partial<NavConfig>;
+  llms?: Partial<LlmsConfig>;
   /** Content of the package's __init__.mojo file for extracting public API */
   initFileContent?: string;
   /** Map of relative file paths to their content for extracting module docstrings */
@@ -131,16 +139,20 @@ export function transform(doc: MojoDocOutput, options: TransformOptions = {}): D
   const config: SiteConfig = {
     name: options.name || rootPackage.name,
     version: options.version || doc.version,
+    title: options.title,
     description: options.description || rootPackage.summary,
     baseUrl,
     repository: options.repository,
     editLink: options.editLink ?? false,
+    theme: { mode: 'auto', ...options.theme },
+    nav: { order: [], hide: [], ...options.nav },
+    llms: { enabled: true, ...options.llms },
   };
 
   // Build navigation tree
   const navTree =
     decl.kind === 'package'
-      ? buildNavTree(decl as PackageDecl)
+      ? buildNavTree(decl as PackageDecl, '', config.nav)
       : [
           {
             type: 'module' as const,

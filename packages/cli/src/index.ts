@@ -21,7 +21,7 @@ program
   .argument('[path]', 'Path to package or module to document')
   .option('-o, --open', 'Open in browser after build (starts local server)')
   .option('-p, --port <port>', 'Port for local server (with --open)', '3000')
-  .option('--out-dir <path>', 'Output directory', 'target/doc')
+  .option('--out-dir <path>', 'Output directory (default: target/doc)')
   .option(
     '-r, --repository <url>',
     'Repository URL for source links (e.g., https://github.com/user/repo)'
@@ -41,7 +41,7 @@ program
   .argument('[path]', 'Path to package or module to document')
   .option('-p, --port <port>', 'Port to serve on', '3000')
   .option('-o, --open', 'Open in browser')
-  .option('--out-dir <path>', 'Output directory', 'target/doc')
+  .option('--out-dir <path>', 'Output directory (default: target/doc)')
   .option('-c, --config <path>', 'Config file path')
   .option('-v, --verbose', 'Verbose output')
   .action(async (path, options) => {

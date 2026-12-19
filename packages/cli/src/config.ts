@@ -4,7 +4,8 @@
 
 import { existsSync } from 'fs';
 import { readFile } from 'fs/promises';
-import { resolve, join, basename } from 'path';
+import { resolve, join, basename, dirname } from 'path';
+import { parseToml, type TomlTable } from './toml.js';
 import { execSync } from 'child_process';
 
 export interface ModocConfig {
@@ -24,72 +25,133 @@ export interface ModocConfig {
     editLink: boolean;
   };
   theme: {
-    preset: 'default' | 'minimal';
+    mode: 'auto' | 'light' | 'dark';
+    accent?: string;
+    fontSans?: string;
+    fontMono?: string;
+    /** Absolute paths (resolved against the project root). */
+    logo?: string;
+    favicon?: string;
+    customCss?: string;
+    footer?: string;
+  };
+  nav: {
+    order: string[];
+    hide: string[];
+  };
+  llms: {
+    enabled: boolean;
+    title?: string;
+    summary?: string;
+    notes?: string;
   };
 }
 
-const DEFAULT_CONFIG: ModocConfig = {
-  package: {
-    name: '',
-    version: '0.1.0',
-    path: '.',
-  },
-  output: {
-    dir: 'target/doc',
-  },
-  site: {
-    title: 'API Documentation',
-    description: '',
-    baseUrl: '/',
-    editLink: false,
-  },
-  theme: {
-    preset: 'default',
-  },
-};
+function defaultConfig(): ModocConfig {
+  return {
+    package: { name: '', version: '0.1.0', path: '.' },
+    output: { dir: 'target/doc' },
+    site: { title: '', description: '', baseUrl: '/', editLink: false },
+    theme: { mode: 'auto' },
+    nav: { order: [], hide: [] },
+    llms: { enabled: true },
+  };
+}
+
+const str = (v: unknown): string | undefined => (typeof v === 'string' && v ? v : undefined);
+const strList = (v: unknown): string[] | undefined =>
+  Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : undefined;
+const table = (v: unknown): TomlTable =>
+  typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as TomlTable) : {};
 
 /**
- * Load configuration from various sources.
+ * Apply one config table (the contents of mojodoc.toml, or [tool.mojodoc] in
+ * pixi.toml) on top of `config`. Unknown keys are ignored.
+ */
+export function applyUserConfig(config: ModocConfig, user: TomlTable, root: string): void {
+  const site = table(user.site);
+  config.site.title = str(site.title) ?? config.site.title;
+  config.site.description = str(site.description) ?? config.site.description;
+  config.site.baseUrl = str(site.base_url) ?? config.site.baseUrl;
+  config.site.repository = str(site.repository) ?? config.site.repository;
+  if (typeof site.edit_link === 'boolean') config.site.editLink = site.edit_link;
+
+  const theme = table(user.theme);
+  const mode = str(theme.mode);
+  if (mode === 'auto' || mode === 'light' || mode === 'dark') config.theme.mode = mode;
+  config.theme.accent = str(theme.accent) ?? config.theme.accent;
+  config.theme.fontSans = str(theme.font_sans) ?? config.theme.fontSans;
+  config.theme.fontMono = str(theme.font_mono) ?? config.theme.fontMono;
+  config.theme.footer = str(theme.footer) ?? config.theme.footer;
+  for (const [key, field] of [
+    ['logo', 'logo'],
+    ['favicon', 'favicon'],
+    ['custom_css', 'customCss'],
+  ] as const) {
+    const v = str(theme[key]);
+    if (v) config.theme[field] = resolve(root, v);
+  }
+
+  const nav = table(user.nav);
+  config.nav.order = strList(nav.order) ?? config.nav.order;
+  config.nav.hide = strList(nav.hide) ?? config.nav.hide;
+
+  const llms = table(user.llms);
+  if (typeof llms.enabled === 'boolean') config.llms.enabled = llms.enabled;
+  config.llms.title = str(llms.title) ?? config.llms.title;
+  config.llms.summary = str(llms.summary) ?? config.llms.summary;
+  config.llms.notes = str(llms.notes) ?? config.llms.notes;
+
+  const output = table(user.output);
+  config.output.dir = str(output.dir) ?? config.output.dir;
+}
+
+/**
+ * Load configuration. Precedence (later wins):
+ * defaults < pixi.toml (name, version, [tool.mojodoc]) < mojodoc.toml.
+ * CLI flags are applied by the caller on top of the result.
  */
 export async function loadConfig(
-  _configPath?: string,
+  configPath?: string,
   cwd: string = process.cwd()
 ): Promise<ModocConfig> {
-  const config = { ...DEFAULT_CONFIG };
+  const config = defaultConfig();
 
-  // Try to load from pixi.toml for package info
   const pixiPath = resolve(cwd, 'pixi.toml');
   if (existsSync(pixiPath)) {
     try {
-      const pixiContent = await readFile(pixiPath, 'utf-8');
-      const nameMatch = pixiContent.match(/name\s*=\s*"([^"]+)"/);
-      const versionMatch = pixiContent.match(/version\s*=\s*"([^"]+)"/);
-
-      if (nameMatch) {
-        config.package.name = nameMatch[1];
-        config.site.title = `${nameMatch[1]} - API Documentation`;
-      }
-      if (versionMatch) {
-        config.package.version = versionMatch[1];
-      }
+      const pixi = parseToml(await readFile(pixiPath, 'utf-8'));
+      const workspace = table(pixi.workspace ?? pixi.project);
+      const pkg = table(pixi.package);
+      const name = str(workspace.name) ?? str(pkg.name);
+      const version = str(workspace.version) ?? str(pkg.version);
+      if (name) config.package.name = name;
+      if (version) config.package.version = version;
+      applyUserConfig(config, table(table(pixi.tool).mojodoc), cwd);
     } catch {
       // Ignore errors reading pixi.toml
     }
+  }
+
+  const userPath = configPath ? resolve(cwd, configPath) : resolve(cwd, 'mojodoc.toml');
+  if (existsSync(userPath)) {
+    try {
+      applyUserConfig(config, parseToml(await readFile(userPath, 'utf-8')), dirname(userPath));
+    } catch (e) {
+      throw new Error(`Could not read ${userPath}: ${(e as Error).message}`);
+    }
+  } else if (configPath) {
+    throw new Error(`Config file not found: ${userPath}`);
   }
 
   // If no name found, use directory name
   if (!config.package.name) {
     config.package.name = basename(cwd);
   }
+  if (!config.site.title) config.site.title = `${config.package.name} - API Documentation`;
 
   // Try to detect package path
-  const possiblePaths = [
-    config.package.name, // Same as package name
-    'src',
-    '.',
-  ];
-
-  for (const p of possiblePaths) {
+  for (const p of [config.package.name, 'src', '.']) {
     const fullPath = resolve(cwd, p);
     if (existsSync(fullPath) && existsSync(join(fullPath, '__init__.mojo'))) {
       config.package.path = p;
@@ -106,7 +168,6 @@ export async function loadConfig(
         stdio: ['pipe', 'pipe', 'ignore'],
       }).trim();
 
-      // Convert SSH URLs to HTTPS
       // git@github.com:user/repo.git -> https://github.com/user/repo
       let repoUrl = gitRemote;
       if (repoUrl.startsWith('git@')) {
@@ -117,14 +178,11 @@ export async function loadConfig(
       } else if (repoUrl.endsWith('.git')) {
         repoUrl = repoUrl.replace(/\.git$/, '');
       }
-
       config.site.repository = repoUrl;
     } catch {
       // Not a git repo or no remote, ignore
     }
   }
-
-  // TODO: Load from mojodoc.config.ts if configPath provided
 
   return config;
 }

@@ -3,12 +3,16 @@
  */
 
 import type { PackageDecl, ModuleDecl } from '@mojodoc/parser';
-import type { NavNode, NavItemRef } from './types.js';
+import type { NavNode, NavItemRef, NavConfig } from './types.js';
 
 /**
  * Build the navigation tree from a package.
  */
-export function buildNavTree(pkg: PackageDecl, basePath: string = ''): NavNode[] {
+export function buildNavTree(
+  pkg: PackageDecl,
+  basePath: string = '',
+  navConfig?: NavConfig
+): NavNode[] {
   const nodes: NavNode[] = [];
 
   // Create package node
@@ -48,12 +52,25 @@ export function buildNavTree(pkg: PackageDecl, basePath: string = ''): NavNode[]
 
   // Add subpackages recursively
   for (const subPkg of pkg.packages) {
-    const subNodes = buildNavTree(subPkg, pkgPath);
+    const subNodes = buildNavTree(subPkg, pkgPath, navConfig);
     pkgNode.children.push(...subNodes);
   }
 
   // Interleave modules and subpackages alphabetically
   pkgNode.children.sort((a, b) => a.name.localeCompare(b.name));
+
+  if (navConfig) {
+    const hidden = new Set(navConfig.hide);
+    // A hide entry is either a bare name or a dotted path below the root package.
+    const rel = (n: NavNode) => n.path.split('.').slice(1).join('.');
+    pkgNode.children = pkgNode.children.filter((n) => !hidden.has(n.name) && !hidden.has(rel(n)));
+    const rank = (n: NavNode) => {
+      const i = navConfig.order.indexOf(n.name);
+      return i === -1 ? Number.MAX_SAFE_INTEGER : i;
+    };
+    // Array.prototype.sort is stable: unlisted names keep their alphabetical order.
+    pkgNode.children.sort((a, b) => rank(a) - rank(b));
+  }
 
   nodes.push(pkgNode);
   return nodes;
