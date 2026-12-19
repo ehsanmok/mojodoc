@@ -161,7 +161,7 @@ export async function loadConfig(
     try {
       applyUserConfig(config, parseToml(await readFile(userPath, 'utf-8')), dirname(userPath));
     } catch (e) {
-      throw new Error(`Could not read ${userPath}: ${(e as Error).message}`);
+      throw new Error(`Could not read ${userPath}: ${(e as Error).message}`, { cause: e });
     }
   } else if (configPath) {
     throw new Error(`Config file not found: ${userPath}`);
