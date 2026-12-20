@@ -137,6 +137,8 @@ export function layoutTemplate(
   currentPath: string,
   sidebarExtra: string = ''
 ): string {
+  const hasMath = content.includes('class="katex"');
+  const hasMermaid = content.includes('class="mermaid"');
   return `<!DOCTYPE html>
 <html lang="en" data-theme="${site.config.theme.mode === 'light' ? 'light' : 'dark'}" data-mode="${site.config.theme.mode}">
 <head>
@@ -151,6 +153,7 @@ export function layoutTemplate(
       : `<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔥</text></svg>">`
   }
   ${site.config.llms.enabled ? `<link rel="alternate" type="text/plain" title="llms.txt" href="${site.config.baseUrl}llms.txt">` : ''}
+  ${hasMath ? `<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.21/dist/katex.min.css" crossorigin="anonymous">` : ''}
   <link rel="stylesheet" href="${site.config.baseUrl}assets/styles.css">
   ${themeStyle(site)}
   ${site.config.theme.customCss ? `<link rel="stylesheet" href="${site.config.baseUrl}${customAssetPath(site.config.theme.customCss)}">` : ''}
@@ -253,6 +256,26 @@ export function layoutTemplate(
     window.BASE_URL = ${JSON.stringify(site.config.baseUrl)};
   </script>
   <script src="${site.config.baseUrl}assets/main.js"></script>
+  ${
+    hasMermaid
+      ? `<script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+    const nodes = Array.from(document.querySelectorAll('pre.mermaid'));
+    for (const el of nodes) el.dataset.mermaidSrc = el.textContent || '';
+    async function renderMermaid(theme) {
+      mermaid.initialize({ startOnLoad: false, theme: theme === 'light' ? 'default' : 'dark', securityLevel: 'loose' });
+      for (const el of nodes) {
+        el.removeAttribute('data-processed');
+        el.textContent = el.dataset.mermaidSrc || '';
+      }
+      await mermaid.run({ nodes });
+    }
+    const current = document.documentElement.getAttribute('data-theme') || 'dark';
+    renderMermaid(current);
+    window.addEventListener('mojodoc:theme-change', (e) => renderMermaid(e.detail?.theme || 'dark'));
+  </script>`
+      : ''
+  }
 </body>
 </html>`;
 }

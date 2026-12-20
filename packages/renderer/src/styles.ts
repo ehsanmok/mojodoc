@@ -3092,7 +3092,8 @@ pre { font-size: 0.86rem; line-height: 1.6; }
   padding: var(--space-4) var(--space-5);
   overflow-x: auto;
 }
-.prose img { max-width: 100%; border-radius: var(--radius-md); }
+.prose img { max-width: 100%; border-radius: var(--radius-md); cursor: zoom-in; transition: box-shadow var(--duration-fast), border-color var(--duration-fast); }
+.prose img:hover { box-shadow: 0 0 0 2px color-mix(in srgb, var(--ember) 45%, transparent); }
 .prose hr { border: 0; border-top: 1px solid var(--border-subtle); margin: var(--space-8) 0; }
 .prose table { width: 100%; border-collapse: collapse; font-size: 0.92rem; display: block; overflow-x: auto; }
 .prose th, .prose td { text-align: left; padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--border-subtle); }
@@ -3138,4 +3139,110 @@ pre { font-size: 0.86rem; line-height: 1.6; }
 .page-nav-link.prev { grid-column: 1; }
 .page-nav-label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); }
 .page-nav-title { color: var(--ember); font-weight: 600; }
+
+/* Math (KaTeX), Mermaid diagrams, and Excalidraw images */
+.math-display {
+  margin: var(--space-5) 0;
+  padding: var(--space-3) var(--space-4);
+  overflow-x: auto;
+  text-align: center;
+}
+.katex { font-size: 1.05em; }
+.mermaid-diagram {
+  margin: var(--space-6) 0;
+  padding: var(--space-4);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  overflow-x: auto;
+  text-align: center;
+}
+.mermaid-diagram pre.mermaid {
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+}
+.prose img.excalidraw-img {
+  display: block;
+  margin: var(--space-6) auto;
+  padding: var(--space-3);
+  background: #ffffff;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+}
+[data-theme="dark"] .prose img.excalidraw-img,
+[data-theme="dark"] .zoom-overlay img.excalidraw-img {
+  filter: invert(0.92) hue-rotate(180deg);
+  background: #ffffff;
+}
+.mermaid-diagram svg { cursor: zoom-in; }
+
+/* Interactive zoom lightbox */
+.zoom-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgba(7, 10, 16, 0.88);
+  backdrop-filter: blur(8px);
+  display: flex;
+  flex-direction: column;
+}
+[data-theme="light"] .zoom-overlay {
+  background: rgba(248, 250, 252, 0.92);
+}
+.zoom-toolbar {
+  position: fixed;
+  top: 16px;
+  right: 20px;
+  z-index: 1002;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+}
+.zoom-btn {
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  padding: 4px 10px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.zoom-btn:hover { border-color: var(--ember); color: var(--ember); }
+.zoom-pct {
+  min-width: 48px;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+.zoom-stage {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  padding: 48px;
+  cursor: grab;
+  user-select: none;
+}
+.zoom-stage.dragging { cursor: grabbing; }
+.zoom-target {
+  max-width: 92vw;
+  max-height: 86vh;
+  width: auto;
+  height: auto;
+  border-radius: var(--radius-md);
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.35);
+  transition: transform 60ms ease-out;
+  touch-action: none;
+}
+.zoom-stage.dragging .zoom-target { transition: none; }
 `;

@@ -20,6 +20,7 @@ import type {
   NavConfig,
   LlmsConfig,
   PagesConfig,
+  PageAsset,
   Package,
   Module,
   FunctionItem,
@@ -66,6 +67,8 @@ export interface TransformOptions {
   pagesConfig?: Partial<PagesConfig>;
   /** Hand-written markdown pages (path relative to the pages dir + content). */
   pages?: PageSource[];
+  /** Static image/diagram assets discovered under the pages directory. */
+  pageAssets?: PageAsset[];
   /** Content of the package's __init__.mojo file for extracting public API */
   initFileContent?: string;
   /** Map of relative file paths to their content for extracting module docstrings */
@@ -171,13 +174,16 @@ export function transform(doc: MojoDocOutput, options: TransformOptions = {}): D
         ];
 
   // Build search index
-  const pages = buildPages(options.pages ?? [], baseUrl, config.pages);
+  const pageAssets = options.pageAssets ?? [];
+  const assetPaths = new Set(pageAssets.map((a) => a.path));
+  const pages = buildPages(options.pages ?? [], baseUrl, config.pages, assetPaths);
   const searchIndex = buildSearchIndex(allModules);
   searchIndex.items.unshift(...pageSearchItems(pages));
 
   return {
     config,
     pages,
+    pageAssets,
     rootPackage,
     searchIndex,
     navTree,

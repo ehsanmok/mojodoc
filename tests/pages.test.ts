@@ -139,3 +139,60 @@ describe('llms with pages', () => {
     expect(buildLlmsFullTxt(s)).toContain('Run it.');
   });
 });
+
+describe('rich markdown (LaTeX, Mermaid, Excalidraw assets)', () => {
+  it('renders inline and display LaTeX math with KaTeX while leaving code blocks untouched', () => {
+    const s = site({
+      pages: [
+        {
+          path: 'math.md',
+          content: [
+            '# Math',
+            '',
+            'Inline $E = mc^2$ and code `$not_math$` and price $10.',
+            '',
+            '$$\\int_0^1 e^{-x^2}\\,dx$$',
+          ].join('\n'),
+        },
+      ],
+    });
+    const html = s.pages[0].html;
+    expect(html).toContain('class="katex"');
+    expect(html).toContain('class="math-display"');
+    expect(html).toContain('<code>$not_math$</code>');
+    expect(html).toContain('$10');
+  });
+
+  it('converts mermaid fenced blocks into renderable mermaid containers', () => {
+    const s = site({
+      pages: [
+        {
+          path: 'diag.md',
+          content: '# Diagrams\n\n```mermaid\nflowchart LR\n  A --> B\n```\n',
+        },
+      ],
+    });
+    expect(s.pages[0].html).toContain('<div class="mermaid-diagram"><pre class="mermaid">');
+  });
+
+  it('rewrites relative image and Excalidraw asset paths and tags Excalidraw images', () => {
+    const s = site({
+      baseUrl: '/mylib/',
+      pages: [
+        {
+          path: 'guides/arch.md',
+          content:
+            '# Arch\n\n![Flow](../diagrams/flow.excalidraw.svg)\n![Logo](../images/logo.png)\n',
+        },
+      ],
+      pageAssets: [
+        { path: 'diagrams/flow.excalidraw.svg', sourcePath: '/tmp/flow.excalidraw.svg' },
+        { path: 'images/logo.png', sourcePath: '/tmp/logo.png' },
+      ],
+    });
+    const html = s.pages[0].html;
+    expect(html).toContain('src="/mylib/docs/assets/diagrams/flow.excalidraw.svg"');
+    expect(html).toContain('class="excalidraw-img"');
+    expect(html).toContain('src="/mylib/docs/assets/images/logo.png"');
+  });
+});

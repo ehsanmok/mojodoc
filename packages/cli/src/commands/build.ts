@@ -23,8 +23,22 @@ const MIME_TYPES: Record<string, string> = {
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.gif': 'image/gif',
   '.ico': 'image/x-icon',
 };
+
+const PAGE_ASSET_EXTS = new Set([
+  '.png',
+  '.svg',
+  '.jpg',
+  '.jpeg',
+  '.webp',
+  '.gif',
+  '.ico',
+  '.excalidraw',
+]);
 
 /** Small script injected into HTML pages when watch mode is active. */
 const LIVERELOAD_SCRIPT = `
@@ -107,6 +121,29 @@ function scanPages(dir: string, base: string = dir): Array<{ path: string; conte
 }
 
 /**
+ * Find image and diagram assets under `dir` (including .excalidraw.svg/.png).
+ */
+function scanPageAssets(
+  dir: string,
+  base: string = dir
+): Array<{ path: string; sourcePath: string }> {
+  const out: Array<{ path: string; sourcePath: string }> = [];
+  if (!existsSync(dir)) return out;
+  for (const entry of readdirSync(dir).sort()) {
+    if (entry.startsWith('.') || entry === 'node_modules') continue;
+    const full = join(dir, entry);
+    if (statSync(full).isDirectory()) out.push(...scanPageAssets(full, base));
+    else if (PAGE_ASSET_EXTS.has(extname(entry).toLowerCase())) {
+      out.push({
+        path: relative(base, full).split(sep).join('/'),
+        sourcePath: full,
+      });
+    }
+  }
+  return out;
+}
+
+/**
  * Find the project root by looking for pixi.toml.
  * Walks up from the given path until it finds pixi.toml or reaches root.
  */
@@ -160,7 +197,7 @@ export async function build(options: BuildOptions): Promise<void> {
   try {
     const outDir = resolve(cwd, options.outDir || config.output.dir);
 
-    await runBuildPipeline({
+    const hasHomePage = await runBuildPipeline({
       packagePath,
       outDir,
       options,
@@ -179,6 +216,7 @@ export async function build(options: BuildOptions): Promise<void> {
         outDir,
         port,
         rootPkgName: pkgName,
+        hasHomePage,
         watch: !options.fromJson,
         watchPath: packagePath,
         rebuildOptions: { packagePath, outDir, options, config },
@@ -216,7 +254,7 @@ async function runBuildPipeline({
   options,
   config,
   spinner,
-}: PipelineParams): Promise<string> {
+}: PipelineParams): Promise<boolean> {
   if (spinner) spinner.text = `Extracting documentation from ${chalk.cyan(packagePath)}...`;
 
   const { json, warnings } = options.fromJson
@@ -256,6 +294,7 @@ async function runBuildPipeline({
     llms: config.llms,
     pagesConfig: { title: config.pages.title, sections: config.pages.sections },
     pages: config.pages.dir ? scanPages(config.pages.dir) : [],
+    pageAssets: config.pages.dir ? scanPageAssets(config.pages.dir) : [],
     initFileContent,
     moduleFiles,
   });
@@ -263,7 +302,7 @@ async function runBuildPipeline({
   if (spinner) spinner.text = 'Rendering HTML...';
   await render(site, outDir);
 
-  return site.rootPackage.name;
+  return site.pages.some((p) => p.slug === 'index');
 }
 
 function resolvePkgName(
@@ -279,6 +318,7 @@ interface ServerOptions {
   outDir: string;
   port: number;
   rootPkgName: string;
+  hasHomePage?: boolean;
   /** Enable file watching and live reload. */
   watch?: boolean;
   /** Directory to watch for changes (the source .mojo package). */
@@ -292,7 +332,7 @@ interface ServerOptions {
  * Returns a Promise that blocks until the server is shut down (Ctrl+C).
  */
 function startServer(opts: ServerOptions): Promise<void> {
-  const { outDir, port, rootPkgName, watch: watchMode = false } = opts;
+  const { outDir, port, rootPkgName, hasHomePage = false, watch: watchMode = false } = opts;
 
   // Set of SSE response objects waiting for reload events.
   const sseClients = new Set<ServerResponse>();
@@ -336,14 +376,21 @@ function startServer(opts: ServerOptions): Promise<void> {
     // Node 18+ supports recursive watching natively (including macOS via FSEvents).
     // `fs/promises` watch returns an AsyncIterable directly.
     const pagesDir = rebuildOptions.config.pages.dir;
-    const targets: Array<[string, string]> = [[watchPath, '.mojo']];
-    if (pagesDir && existsSync(pagesDir)) targets.push([pagesDir, '.md']);
-    for (const [target, ext] of targets) {
+    const targets: Array<[string, (name: string) => boolean]> = [
+      [watchPath, (name) => name.endsWith('.mojo')],
+    ];
+    if (pagesDir && existsSync(pagesDir)) {
+      targets.push([
+        pagesDir,
+        (name) => name.endsWith('.md') || PAGE_ASSET_EXTS.has(extname(name).toLowerCase()),
+      ]);
+    }
+    for (const [target, matches] of targets) {
       (async () => {
         try {
           const watcher = watch(target, { recursive: true });
           for await (const event of watcher) {
-            if (typeof event.filename === 'string' && event.filename.endsWith(ext)) {
+            if (typeof event.filename === 'string' && matches(event.filename)) {
               triggerRebuild();
             }
           }
@@ -396,8 +443,10 @@ function startServer(opts: ServerOptions): Promise<void> {
       }
     });
 
-    server.listen(port, () => {
-      const url = `http://localhost:${port}/${rootPkgName}/`;
+    server.listen(port, '127.0.0.1', () => {
+      const url = hasHomePage
+        ? `http://localhost:${port}/`
+        : `http://localhost:${port}/${rootPkgName}/`;
       console.log();
       console.log(chalk.green('  Documentation server running at:'));
       console.log();

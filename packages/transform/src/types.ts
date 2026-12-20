@@ -8,10 +8,19 @@ import type { DocItemKind } from '@mojodoc/parser';
 // Site-level types
 // ============================================================================
 
+export interface PageAsset {
+  /** Path relative to the pages directory, using "/" separators. */
+  path: string;
+  /** Absolute file path on disk to copy from. */
+  sourcePath: string;
+}
+
 export interface DocSite {
   config: SiteConfig;
   /** Hand-written markdown pages (guides, tutorials), in sidebar order. */
   pages: DocPage[];
+  /** Static image/diagram assets discovered inside the pages directory. */
+  pageAssets: PageAsset[];
   rootPackage: Package;
   searchIndex: SearchIndex;
   navTree: NavNode[];

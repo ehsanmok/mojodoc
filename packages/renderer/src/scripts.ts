@@ -30,6 +30,7 @@ export const scripts = `
     html.classList.add('theme-transitioning');
     html.setAttribute('data-theme', next);
     localStorage.setItem('mojodoc-theme', next);
+    window.dispatchEvent(new CustomEvent('mojodoc:theme-change', { detail: { theme: next } }));
 
     setTimeout(() => {
       html.classList.remove('theme-transitioning');
@@ -636,6 +637,147 @@ export const scripts = `
       }
     });
   });
+
+  // ============================================================================
+  // Interactive Image & Diagram Zoom Lightbox
+  // ============================================================================
+
+  function initDiagramZoom() {
+    let overlay = null;
+    let stage = null;
+    let contentEl = null;
+    let zoomLabel = null;
+    let scale = 1;
+    let tx = 0;
+    let ty = 0;
+    let dragging = false;
+    let dragStartX = 0;
+    let dragStartY = 0;
+
+    function applyTransform() {
+      if (!contentEl) return;
+      contentEl.style.transform = 'translate(' + tx + 'px, ' + ty + 'px) scale(' + scale + ')';
+      if (zoomLabel) zoomLabel.textContent = Math.round(scale * 100) + '%';
+    }
+
+    function setScale(next) {
+      scale = Math.min(5, Math.max(0.5, next));
+      applyTransform();
+    }
+
+    function resetView() {
+      scale = 1;
+      tx = 0;
+      ty = 0;
+      applyTransform();
+    }
+
+    function closeZoom() {
+      if (!overlay) return;
+      overlay.remove();
+      overlay = null;
+      stage = null;
+      contentEl = null;
+      zoomLabel = null;
+      document.body.style.overflow = '';
+    }
+
+    function openZoom(node) {
+      closeZoom();
+      scale = 1;
+      tx = 0;
+      ty = 0;
+
+      overlay = document.createElement('div');
+      overlay.className = 'zoom-overlay';
+      overlay.setAttribute('role', 'dialog');
+      overlay.setAttribute('aria-modal', 'true');
+      overlay.innerHTML =
+        '<div class="zoom-toolbar">' +
+          '<button type="button" class="zoom-btn" data-zoom="out" aria-label="Zoom out">−</button>' +
+          '<span class="zoom-pct">100%</span>' +
+          '<button type="button" class="zoom-btn" data-zoom="in" aria-label="Zoom in">+</button>' +
+          '<button type="button" class="zoom-btn" data-zoom="reset" aria-label="Reset zoom">Reset</button>' +
+          '<button type="button" class="zoom-btn zoom-close" data-zoom="close" aria-label="Close">×</button>' +
+        '</div>' +
+        '<div class="zoom-stage"></div>';
+
+      stage = overlay.querySelector('.zoom-stage');
+      zoomLabel = overlay.querySelector('.zoom-pct');
+
+      contentEl = node.cloneNode(true);
+      contentEl.classList.add('zoom-target');
+      contentEl.removeAttribute('width');
+      contentEl.removeAttribute('height');
+      stage.appendChild(contentEl);
+
+      overlay.querySelector('[data-zoom="in"]').addEventListener('click', () => setScale(scale * 1.25));
+      overlay.querySelector('[data-zoom="out"]').addEventListener('click', () => setScale(scale / 1.25));
+      overlay.querySelector('[data-zoom="reset"]').addEventListener('click', resetView);
+      overlay.querySelector('[data-zoom="close"]').addEventListener('click', closeZoom);
+
+      stage.addEventListener('click', (e) => {
+        if (e.target === stage) closeZoom();
+      });
+
+      stage.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        const factor = e.deltaY < 0 ? 1.15 : 1 / 1.15;
+        setScale(scale * factor);
+      }, { passive: false });
+
+      stage.addEventListener('pointerdown', (e) => {
+        if (e.target === stage) return;
+        dragging = true;
+        dragStartX = e.clientX - tx;
+        dragStartY = e.clientY - ty;
+        stage.classList.add('dragging');
+        stage.setPointerCapture(e.pointerId);
+      });
+
+      stage.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        tx = e.clientX - dragStartX;
+        ty = e.clientY - dragStartY;
+        applyTransform();
+      });
+
+      const endDrag = () => {
+        dragging = false;
+        stage?.classList.remove('dragging');
+      };
+      stage.addEventListener('pointerup', endDrag);
+      stage.addEventListener('pointercancel', endDrag);
+
+      document.body.appendChild(overlay);
+      document.body.style.overflow = 'hidden';
+      applyTransform();
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (!overlay) return;
+      if (e.key === 'Escape') closeZoom();
+      else if (e.key === '+' || e.key === '=') setScale(scale * 1.25);
+      else if (e.key === '-') setScale(scale / 1.25);
+      else if (e.key === '0') resetView();
+    });
+
+    document.addEventListener('click', (e) => {
+      const img = e.target.closest?.('.prose img');
+      if (img) {
+        e.preventDefault();
+        openZoom(img);
+        return;
+      }
+      const mermaidSvg = e.target.closest?.('.mermaid-diagram svg');
+      if (mermaidSvg) {
+        e.preventDefault();
+        openZoom(mermaidSvg);
+      }
+    });
+  }
+
+  initDiagramZoom();
 
   // ============================================================================
   // Utility Functions

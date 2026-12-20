@@ -4,7 +4,7 @@
 
 import { mkdir, writeFile, rm, copyFile } from 'fs/promises';
 import { existsSync } from 'fs';
-import { join } from 'path';
+import { dirname, join } from 'path';
 import type { DocSite, Module, Package } from '@mojodoc/transform';
 import {
   layoutTemplate,
@@ -36,6 +36,7 @@ export async function render(site: DocSite, outDir: string): Promise<void> {
   // Write assets
   await writeAssets(outDir);
   await copyThemeFiles(site, outDir);
+  await copyPageAssets(site, outDir);
 
   // Render package index
   await renderPackage(site, site.rootPackage, outDir, '');
@@ -116,6 +117,19 @@ async function copyThemeFiles(site: DocSite, outDir: string): Promise<void> {
     const dest = join(outDir, customAssetPath(file));
     await mkdir(join(outDir, 'assets', 'custom'), { recursive: true });
     await copyFile(file, dest);
+  }
+}
+
+/**
+ * Copy image and diagram assets discovered inside the pages directory into docs/assets/.
+ */
+async function copyPageAssets(site: DocSite, outDir: string): Promise<void> {
+  const assets = site.pageAssets ?? [];
+  for (const asset of assets) {
+    if (!existsSync(asset.sourcePath)) continue;
+    const dest = join(outDir, 'docs', 'assets', asset.path);
+    await mkdir(dirname(dest), { recursive: true });
+    await copyFile(asset.sourcePath, dest);
   }
 }
 

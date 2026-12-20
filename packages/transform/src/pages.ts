@@ -59,7 +59,12 @@ export const pageHref = (baseUrl: string, page: Pick<DocPage, 'urlPath'>): strin
  * Turn page sources into ordered DocPages. Links between pages written as
  * relative `.md` paths are rewritten to the generated URLs.
  */
-export function buildPages(sources: PageSource[], baseUrl: string, config: PagesConfig): DocPage[] {
+export function buildPages(
+  sources: PageSource[],
+  baseUrl: string,
+  config: PagesConfig,
+  assetPaths: Set<string> = new Set()
+): DocPage[] {
   const slugs = new Set(sources.map((s) => slugFor(s.path)));
 
   const pages = sources.map((src): DocPage => {
@@ -82,7 +87,8 @@ export function buildPages(sources: PageSource[], baseUrl: string, config: Pages
       meta.order !== undefined && !isNaN(Number(meta.order)) ? Number(meta.order) : 1000;
 
     const rendered = renderPageMarkdown(markdown);
-    const html = rewriteMdLinks(rendered.html, dir, slugs, baseUrl);
+    const withLinks = rewriteMdLinks(rendered.html, dir, slugs, baseUrl);
+    const html = rewriteAssetLinks(withLinks, dir, assetPaths, baseUrl);
 
     return {
       slug,
@@ -110,21 +116,58 @@ export function buildPages(sources: PageSource[], baseUrl: string, config: Pages
   );
 }
 
+/** Resolve a relative path against `dir` ("/"-separated). */
+function resolveRelativePath(dir: string, target: string): string {
+  const parts = (dir ? dir.split('/') : []).concat(target.split('/'));
+  const stack: string[] = [];
+  for (const part of parts) {
+    if (part === '..') stack.pop();
+    else if (part !== '.' && part !== '') stack.push(part);
+  }
+  return stack.join('/');
+}
+
 /** Rewrite href="other.md#x" / "../guides/x.md" to the generated page URLs. */
 function rewriteMdLinks(html: string, dir: string, slugs: Set<string>, baseUrl: string): string {
   return html.replace(/href="([^"]+?\.md)(#[^"]*)?"/gi, (whole, target: string, hash = '') => {
     if (/^[a-z][a-z0-9+.-]*:|^\//i.test(target)) return whole;
-    const parts = (dir ? dir.split('/') : []).concat(target.split('/'));
-    const stack: string[] = [];
-    for (const part of parts) {
-      if (part === '..') stack.pop();
-      else if (part !== '.' && part !== '') stack.push(part);
-    }
-    const slug = slugFor(stack.join('/'));
+    const slug = slugFor(resolveRelativePath(dir, target));
     if (!slugs.has(slug)) return whole;
     const urlPath = pageUrlPath(slug);
     return `href="${baseUrl}${urlPath ? urlPath + '/' : ''}index.html${hash}"`;
   });
+}
+
+/**
+ * Rewrite relative <img src="..."> pointing to discovered page assets (including
+ * .excalidraw.svg / .excalidraw.png and standard image formats) so they resolve
+ * from any nested page URL, and tag Excalidraw diagrams for theme-aware styling.
+ */
+function rewriteAssetLinks(
+  html: string,
+  dir: string,
+  assetPaths: Set<string>,
+  baseUrl: string
+): string {
+  return html.replace(
+    /<img\b([^>]*?)\bsrc="([^"]+)"([^>]*)>/gi,
+    (whole, pre: string, src: string, post: string) => {
+      if (/^[a-z][a-z0-9+.-]*:|^\//i.test(src)) return whole;
+      const [cleanSrc, suffix = ''] = src.split(/(?=[?#])/);
+      const resolved = resolveRelativePath(dir, cleanSrc);
+      if (!assetPaths.has(resolved)) return whole;
+      const rewrittenSrc = `${baseUrl}docs/assets/${resolved}${suffix}`;
+      const isExcalidraw = /\.excalidraw\.(svg|png)$/i.test(resolved);
+      if (isExcalidraw) {
+        const attrs = `${pre}src="${rewrittenSrc}"${post}`;
+        if (/\bclass="/i.test(attrs)) {
+          return `<img${attrs.replace(/\bclass="([^"]*)"/i, 'class="$1 excalidraw-img"')}>`;
+        }
+        return `<img class="excalidraw-img"${attrs}>`;
+      }
+      return `<img${pre}src="${rewrittenSrc}"${post}>`;
+    }
+  );
 }
 
 /** Search entries for pages and their headings. */

@@ -5,6 +5,7 @@
 import { Marked } from 'marked';
 import { markedHighlight } from 'marked-highlight';
 import hljs from 'highlight.js';
+import katex from 'katex';
 
 // Register Mojo as an alias for Python (closest syntax highlighting)
 hljs.registerAliases(['mojo'], { languageName: 'python' });
@@ -14,6 +15,9 @@ const marked = new Marked(
   markedHighlight({
     langPrefix: 'hljs language-',
     highlight(code, lang) {
+      if (lang === 'mermaid') {
+        return escapeHtml(code);
+      }
       const language = hljs.getLanguage(lang) ? lang : 'plaintext';
       return hljs.highlight(code, { language }).value;
     },
@@ -109,6 +113,74 @@ export function inferStdlibUrl(typeName: string): string | null {
 }
 
 /**
+ * Replace inline ($...$) and display ($$...$$) LaTeX math with placeholders
+ * before marked runs, so Markdown does not mangle LaTeX underscores or escapes.
+ * Fenced code blocks and inline code spans are preserved untouched.
+ */
+function extractMath(markdown: string): { text: string; placeholders: Map<string, string> } {
+  const placeholders = new Map<string, string>();
+  let idx = 0;
+
+  const store = (expr: string, displayMode: boolean): string => {
+    const key = `MOJODOCMATHPLACEHOLDER${idx++}END`;
+    const rendered = katex.renderToString(expr.trim(), {
+      displayMode,
+      throwOnError: false,
+      strict: false,
+    });
+    placeholders.set(key, displayMode ? `<div class="math-display">${rendered}</div>` : rendered);
+    return key;
+  };
+
+  // Split around fenced code blocks (```...```) and inline code (`...`)
+  const codePattern = /(^```[\s\S]*?^```|`[^`\n]+`)/gm;
+  const parts = markdown.split(codePattern);
+
+  const transformed = parts
+    .map((part, i) => {
+      // Odd indices are captured code segments; leave untouched.
+      if (i % 2 === 1) return part;
+
+      // Display math: $$...$$ (can span multiple lines)
+      let out = part.replace(/\$\$([\s\S]+?)\$\$/g, (_m, expr: string) => store(expr, true));
+
+      // Inline math: $...$ (single line, no leading/trailing space, not escaped, not currency like $5)
+      out = out.replace(
+        /(^|[^\\$])\$([^\s$][^$\n]*?[^\s$\\]|[^\s$\\])\$(?!\$)/g,
+        (whole, prefix: string, expr: string) => {
+          // Skip likely currency values like "$5" or "$100" when purely digits/commas/dots
+          if (/^\d[\d,.]*$/.test(expr)) return whole;
+          return `${prefix}${store(expr, false)}`;
+        }
+      );
+
+      return out;
+    })
+    .join('');
+
+  return { text: transformed, placeholders };
+}
+
+function restoreMath(html: string, placeholders: Map<string, string>): string {
+  if (placeholders.size === 0) return html;
+  let out = html;
+  for (const [key, rendered] of placeholders) {
+    // Unwrap <p> around block display math when marked wrapped the placeholder alone
+    out = out.replace(new RegExp(`<p>${key}</p>`, 'g'), rendered);
+    out = out.replace(new RegExp(key, 'g'), rendered);
+  }
+  return out;
+}
+
+/** Convert marked's mermaid code block into a renderable mermaid container. */
+function convertMermaidBlocks(html: string): string {
+  return html.replace(
+    /<pre><code class="hljs language-mermaid">([\s\S]*?)<\/code><\/pre>/g,
+    '<div class="mermaid-diagram"><pre class="mermaid">$1</pre></div>'
+  );
+}
+
+/**
  * Convert markdown to HTML.
  */
 export function renderMarkdown(markdown: string): string {
@@ -118,10 +190,11 @@ export function renderMarkdown(markdown: string): string {
 
   // Preprocess the markdown for Mojo-specific patterns
   const processed = preprocessDocstring(markdown);
+  const { text, placeholders } = extractMath(processed);
 
-  const result = marked.parse(processed);
+  const result = marked.parse(text);
   if (typeof result === 'string') {
-    return result;
+    return convertMermaidBlocks(restoreMath(result, placeholders));
   }
   // Handle Promise case (shouldn't happen with sync highlight)
   return '';
@@ -144,12 +217,13 @@ const slugify = (text: string): string =>
 
 /**
  * Render a hand-written markdown page (not a docstring): plain GitHub-flavoured
- * markdown with highlighted code, and anchored, collected h2/h3 headings for
- * the "On this page" table of contents.
+ * markdown with highlighted code, LaTeX math, Mermaid diagrams, and anchored,
+ * collected h2/h3 headings for the "On this page" table of contents.
  */
 export function renderPageMarkdown(markdown: string): { html: string; headings: PageHeading[] } {
-  const raw = marked.parse(markdown);
-  let html = typeof raw === 'string' ? raw : '';
+  const { text, placeholders } = extractMath(markdown);
+  const raw = marked.parse(text);
+  let html = typeof raw === 'string' ? convertMermaidBlocks(restoreMath(raw, placeholders)) : '';
   const headings: PageHeading[] = [];
   const used = new Map<string, number>();
   html = html.replace(/<h([23])>([\s\S]*?)<\/h\1>/g, (_m, lvl: string, inner: string) => {
