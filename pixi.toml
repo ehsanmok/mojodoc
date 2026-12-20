@@ -9,6 +9,7 @@ preview = ["pixi-build"]
 [package]
 name = "mojodoc"
 version = "0.2.0"
+publish = true
 
 [package.build]
 # Lower bound only, deliberately.
