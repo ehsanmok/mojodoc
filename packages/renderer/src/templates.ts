@@ -127,6 +127,16 @@ function headerNavHtml(site: DocSite, currentPath: string, pageUrlSet?: Set<stri
     .join('')}</nav>`;
 }
 
+const DEFAULT_FAVICON_SVG =
+  "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'>" +
+  "<rect x='2' y='2' width='60' height='60' rx='15' fill='%23161317' stroke='%23ff6b35' stroke-opacity='.4' stroke-width='2'/>" +
+  "<path d='M30.5 5.5c1.8 4.4-2.8 6.8-4.2 9.6-1.1 2.2-.8 4.6.4 6.6-2.4-.8-4.1-3-4.2-5.7-2.6 2.1-3.5 5.7-2.2 8.7 1.3 3 4.8 4.8 9.2 4.8 5.8 0 10.2-3.7 10.2-9.2 0-4.4-2.5-7.4-5.2-10.3.1 1.9-.6 3.5-1.9 4.5.9-3.1.2-6.5-2.1-9Z' fill='%23ff6b35'/>" +
+  "<path d='M30.2 13.8c.5 2.4-2.4 4.1-2.4 6.8 0 2.3 1.7 4 4.1 4s4.1-1.7 4.1-4c0-2.9-2.2-4.8-5.8-6.8Z' fill='%23ffd166'/>" +
+  "<path d='M16.5 55.5c1-6.5 4.8-10.2 7.2-13.2-3.8-2.4-6.2-6.5-6.2-11.2 0-7.5 6.1-13.3 13.9-13.3 7.5 0 13.4 5.5 13.6 12.8 0 3.7-1.6 7.1-4.3 9.4-1.8 1.5-2.7 3.2-2.2 5.3.7 3 3.4 5.8 6.5 9.2 0 .6-.4 1-1 1H16.5Z' fill='%23ffc233'/>" +
+  "<path d='M43.2 31.4c4.9-.5 11.2.4 13.3 2.7 1.3 1.4.8 3.6-1 4.6-2.7 1.5-7.6 1.8-12.5 1.1-1.1-.2-1.8-1.1-1.8-2.2v-4c0-1.1.9-2.1 2-2.2Z' fill='%23ff7b29'/>" +
+  "<circle cx='35.8' cy='29.4' r='3.1' fill='%2318181b'/><circle cx='36.9' cy='28.3' r='1.1' fill='%23fff'/>" +
+  '</svg>';
+
 /** Tiny inline script to apply saved or OS theme before first paint (zero FOUC). */
 const THEME_INIT_SCRIPT = `<script>(function(){try{var d=document.documentElement,s=localStorage.getItem('mojodoc-theme'),m=d.getAttribute('data-mode')||'auto';d.setAttribute('data-theme',s||(m==='auto'?(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'):m));}catch(e){}})();</script>`;
 
@@ -159,7 +169,7 @@ export function layoutTemplate(
   ${
     site.config.theme.favicon
       ? `<link rel="icon" href="${site.config.baseUrl}${customAssetPath(site.config.theme.favicon)}">`
-      : `<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔥</text></svg>">`
+      : `<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,${DEFAULT_FAVICON_SVG}">`
   }
   ${site.config.llms.enabled ? `<link rel="alternate" type="text/plain" title="llms.txt" href="${site.config.baseUrl}llms.txt">` : ''}
   ${

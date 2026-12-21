@@ -12,7 +12,7 @@ repository = "https://github.com/ehsanmok/mojodoc"
 preset = "inferno"
 mode = "auto"
 logo = "docs/logo.svg"
-favicon = "docs/logo.svg"
+favicon = "docs/favicon.svg"
 custom_css = "docs/brand.css"
 footer = "mojodoc v0.3.0 · MIT Licensed · Built with mojodoc"
 
