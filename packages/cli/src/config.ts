@@ -8,6 +8,10 @@ import { resolve, join, basename, dirname } from 'path';
 import { parseToml, type TomlTable } from './toml.js';
 import { execSync } from 'child_process';
 
+import type { ThemePreset } from '@mojodoc/transform';
+
+const VALID_PRESETS = new Set<ThemePreset>(['inferno', 'midnight', 'nord', 'paper', 'forest']);
+
 export interface ModocConfig {
   package: {
     name: string;
@@ -25,6 +29,7 @@ export interface ModocConfig {
     editLink: boolean;
   };
   theme: {
+    preset?: ThemePreset;
     mode: 'auto' | 'light' | 'dark';
     accent?: string;
     fontSans?: string;
@@ -85,6 +90,10 @@ export function applyUserConfig(config: ModocConfig, user: TomlTable, root: stri
   if (typeof site.edit_link === 'boolean') config.site.editLink = site.edit_link;
 
   const theme = table(user.theme);
+  const preset = str(theme.preset);
+  if (preset && VALID_PRESETS.has(preset as ThemePreset)) {
+    config.theme.preset = preset as ThemePreset;
+  }
   const mode = str(theme.mode);
   if (mode === 'auto' || mode === 'light' || mode === 'dark') config.theme.mode = mode;
   config.theme.accent = str(theme.accent) ?? config.theme.accent;
@@ -103,12 +112,19 @@ export function applyUserConfig(config: ModocConfig, user: TomlTable, root: stri
   const nav = table(user.nav);
   config.nav.order = strList(nav.order) ?? config.nav.order;
   config.nav.hide = strList(nav.hide) ?? config.nav.hide;
-  const links = strList(nav.links);
-  if (links) {
-    config.nav.links = links
+  if (Array.isArray(nav.links)) {
+    config.nav.links = nav.links
       .map((entry) => {
-        const i = entry.indexOf('|');
-        return i > 0 ? { label: entry.slice(0, i).trim(), url: entry.slice(i + 1).trim() } : null;
+        if (typeof entry === 'string') {
+          const i = entry.indexOf('|');
+          return i > 0 ? { label: entry.slice(0, i).trim(), url: entry.slice(i + 1).trim() } : null;
+        }
+        if (typeof entry === 'object' && entry !== null && !Array.isArray(entry)) {
+          const label = str(entry.label);
+          const url = str(entry.url);
+          return label && url ? { label, url } : null;
+        }
+        return null;
       })
       .filter((l): l is { label: string; url: string } => l !== null && l.url !== '');
   }

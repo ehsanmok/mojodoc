@@ -1,19 +1,21 @@
 /**
- * Build command - generates documentation.
+ * Build command - generates documentation (Mojo API + Markdown pages, or pages-only).
  */
 
 import { resolve, extname, dirname, join, relative, sep } from 'path';
 import { createServer, type IncomingMessage, type ServerResponse } from 'http';
 import { readFile, stat, watch } from 'fs/promises';
+import { existsSync, readFileSync, readdirSync, statSync } from 'fs';
 import chalk from 'chalk';
 import ora from 'ora';
 import open from 'open';
 
 import { parseJson } from '@mojodoc/parser';
-import { transform } from '@mojodoc/transform';
+import { transform, transformPagesOnly } from '@mojodoc/transform';
 import { render } from '@mojodoc/renderer';
 
-import { existsSync, readFileSync, readdirSync, statSync } from 'fs';
+import { runMojoDoc } from '../mojo-doc.js';
+import { loadConfig, findPackagePath } from '../config.js';
 
 const MIME_TYPES: Record<string, string> = {
   '.html': 'text/html',
@@ -58,46 +60,44 @@ const LIVERELOAD_SCRIPT = `
 </script>
 `;
 
-import { runMojoDoc, checkMojoAvailable } from '../mojo-doc.js';
-import { loadConfig, findPackagePath } from '../config.js';
-
 /**
  * Recursively scan a directory for all .mojo files and read their contents.
- * Returns a Map of relative paths to file contents.
  */
 function scanMojoFiles(dir: string, baseDir: string = dir): Map<string, string> {
   const files = new Map<string, string>();
-
   try {
-    const entries = readdirSync(dir);
-
-    for (const entry of entries) {
+    for (const entry of readdirSync(dir)) {
       const fullPath = join(dir, entry);
-
       try {
         const stats = statSync(fullPath);
-
         if (stats.isDirectory()) {
           if (!entry.startsWith('.') && entry !== 'node_modules' && entry !== '__pycache__') {
-            const subFiles = scanMojoFiles(fullPath, baseDir);
-            for (const [path, content] of subFiles) {
+            for (const [path, content] of scanMojoFiles(fullPath, baseDir)) {
               files.set(path, content);
             }
           }
         } else if (entry.endsWith('.mojo')) {
-          const relativePath = relative(baseDir, fullPath);
-          const content = readFileSync(fullPath, 'utf-8');
-          files.set(relativePath, content);
+          files.set(relative(baseDir, fullPath), readFileSync(fullPath, 'utf-8'));
         }
       } catch {
-        // Skip files we can't read
+        // Skip unreadable files
       }
     }
   } catch {
-    // Skip directories we can't read
+    // Skip unreadable directories
   }
-
   return files;
+}
+
+/** Check whether a directory contains a Mojo package or module. */
+function hasMojoSources(dir: string): boolean {
+  if (!existsSync(dir)) return false;
+  if (existsSync(join(dir, '__init__.mojo'))) return true;
+  try {
+    return readdirSync(dir).some((e) => e.endsWith('.mojo'));
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -144,19 +144,16 @@ function scanPageAssets(
 }
 
 /**
- * Find the project root by looking for pixi.toml.
- * Walks up from the given path until it finds pixi.toml or reaches root.
+ * Find the project root by looking for pixi.toml or mojodoc.toml.
  */
 async function findProjectRoot(startPath: string): Promise<string> {
   let current = resolve(startPath);
-
   while (current !== dirname(current)) {
-    if (existsSync(join(current, 'pixi.toml'))) {
+    if (existsSync(join(current, 'pixi.toml')) || existsSync(join(current, 'mojodoc.toml'))) {
       return current;
     }
     current = dirname(current);
   }
-
   return resolve(startPath);
 }
 
@@ -172,27 +169,26 @@ export interface BuildOptions {
   baseUrl?: string;
   /** Build from a saved `mojo doc` JSON file instead of running mojo (tests, CI, demos). */
   fromJson?: string;
+  /** Build hand-written markdown pages only (no Mojo package required). */
+  pagesOnly?: boolean;
 }
 
 export async function build(options: BuildOptions): Promise<void> {
   const startTime = Date.now();
   const cwd = process.cwd();
 
-  const spinner = ora('Checking mojo installation...').start();
-
-  const mojoAvailable = options.fromJson ? true : await checkMojoAvailable(cwd);
-  if (!mojoAvailable) {
-    spinner.fail(chalk.red('Mojo is not available. Make sure mojo is installed.'));
-    process.exit(1);
-  }
-
-  spinner.text = 'Loading configuration...';
+  const spinner = ora('Loading configuration...').start();
 
   const packagePath = findPackagePath(cwd, options.path);
-  const projectRoot = await findProjectRoot(packagePath);
+  const projectRoot = await findProjectRoot(options.path ? packagePath : cwd);
   const config = await loadConfig(options.config, projectRoot);
 
-  spinner.text = `Extracting documentation from ${chalk.cyan(packagePath)}...`;
+  // Use pages-only mode when explicitly requested, or when no path/--from-json was given,
+  // [pages] dir is configured, and no Mojo sources exist at the default path.
+  const pagesOnly = Boolean(
+    options.pagesOnly ||
+    (!options.path && !options.fromJson && config.pages.dir && !hasMojoSources(packagePath))
+  );
 
   try {
     const outDir = resolve(cwd, options.outDir || config.output.dir);
@@ -202,6 +198,7 @@ export async function build(options: BuildOptions): Promise<void> {
       outDir,
       options,
       config,
+      pagesOnly,
       spinner,
     });
 
@@ -218,13 +215,12 @@ export async function build(options: BuildOptions): Promise<void> {
         rootPkgName: pkgName,
         hasHomePage,
         watch: !options.fromJson,
-        watchPath: packagePath,
-        rebuildOptions: { packagePath, outDir, options, config },
+        watchPath: pagesOnly ? undefined : packagePath,
+        rebuildOptions: { packagePath, outDir, options, config, pagesOnly },
       });
     }
   } catch (error) {
     spinner.fail(chalk.red('Build failed'));
-
     if (error instanceof Error) {
       console.error(chalk.red(error.message));
       if (options.verbose && error.stack) {
@@ -233,7 +229,6 @@ export async function build(options: BuildOptions): Promise<void> {
     } else {
       console.error(error);
     }
-
     process.exit(1);
   }
 }
@@ -245,6 +240,7 @@ interface PipelineParams {
   outDir: string;
   options: BuildOptions;
   config: Awaited<ReturnType<typeof loadConfig>>;
+  pagesOnly: boolean;
   spinner?: ReturnType<typeof ora>;
 }
 
@@ -253,8 +249,38 @@ async function runBuildPipeline({
   outDir,
   options,
   config,
+  pagesOnly,
   spinner,
 }: PipelineParams): Promise<boolean> {
+  const sharedOpts = {
+    name: config.package.name,
+    version: config.package.version,
+    description: config.site.description,
+    baseUrl: options.baseUrl || config.site.baseUrl,
+    repository: options.repository || config.site.repository,
+    editLink: config.site.editLink,
+    title: config.site.title,
+    theme: config.theme,
+    nav: config.nav,
+    llms: config.llms,
+    pagesConfig: { title: config.pages.title, sections: config.pages.sections },
+    pages: config.pages.dir ? scanPages(config.pages.dir) : [],
+    pageAssets: config.pages.dir ? scanPageAssets(config.pages.dir) : [],
+  };
+
+  if (pagesOnly) {
+    if (!config.pages.dir || sharedOpts.pages.length === 0) {
+      throw new Error(
+        'Pages-only mode requires [pages] dir in mojodoc.toml containing at least one .md file.'
+      );
+    }
+    if (spinner) spinner.text = 'Transforming markdown pages...';
+    const site = transformPagesOnly(sharedOpts);
+    if (spinner) spinner.text = 'Rendering HTML...';
+    await render(site, outDir);
+    return site.pages.some((p) => p.slug === 'index');
+  }
+
   if (spinner) spinner.text = `Extracting documentation from ${chalk.cyan(packagePath)}...`;
 
   const { json, warnings } = options.fromJson
@@ -282,19 +308,7 @@ async function runBuildPipeline({
 
   if (spinner) spinner.text = 'Transforming documentation...';
   const site = transform(parsed, {
-    name: config.package.name,
-    version: config.package.version,
-    description: config.site.description,
-    baseUrl: options.baseUrl || config.site.baseUrl,
-    repository: options.repository || config.site.repository,
-    editLink: config.site.editLink,
-    title: config.site.title,
-    theme: config.theme,
-    nav: config.nav,
-    llms: config.llms,
-    pagesConfig: { title: config.pages.title, sections: config.pages.sections },
-    pages: config.pages.dir ? scanPages(config.pages.dir) : [],
-    pageAssets: config.pages.dir ? scanPageAssets(config.pages.dir) : [],
+    ...sharedOpts,
     initFileContent,
     moduleFiles,
   });
@@ -319,33 +333,22 @@ interface ServerOptions {
   port: number;
   rootPkgName: string;
   hasHomePage?: boolean;
-  /** Enable file watching and live reload. */
   watch?: boolean;
-  /** Directory to watch for changes (the source .mojo package). */
   watchPath?: string;
-  /** Params needed to trigger a rebuild. */
   rebuildOptions?: Omit<PipelineParams, 'spinner'>;
 }
 
-/**
- * Start a local HTTP server, optionally with file watching + live reload.
- * Returns a Promise that blocks until the server is shut down (Ctrl+C).
- */
 function startServer(opts: ServerOptions): Promise<void> {
   const { outDir, port, rootPkgName, hasHomePage = false, watch: watchMode = false } = opts;
-
-  // Set of SSE response objects waiting for reload events.
   const sseClients = new Set<ServerResponse>();
 
-  /** Broadcast a reload event to all connected SSE clients. */
   function notifyReload(): void {
     for (const client of sseClients) {
       client.write('event: reload\ndata: {}\n\n');
     }
   }
 
-  // ── File watcher ──────────────────────────────────────────────────────────
-  if (watchMode && opts.watchPath && opts.rebuildOptions) {
+  if (watchMode && opts.rebuildOptions) {
     const { watchPath, rebuildOptions } = opts;
     let rebuildTimer: ReturnType<typeof setTimeout> | null = null;
     let rebuilding = false;
@@ -353,12 +356,9 @@ function startServer(opts: ServerOptions): Promise<void> {
     const triggerRebuild = () => {
       if (rebuilding) return;
       if (rebuildTimer) clearTimeout(rebuildTimer);
-
-      // Debounce: wait 300 ms after the last change before rebuilding.
       rebuildTimer = setTimeout(async () => {
         rebuildTimer = null;
         rebuilding = true;
-
         const spinner = ora(chalk.dim('Detected change — rebuilding...')).start();
         try {
           await runBuildPipeline({ ...rebuildOptions, spinner });
@@ -370,15 +370,14 @@ function startServer(opts: ServerOptions): Promise<void> {
         } finally {
           rebuilding = false;
         }
-      }, 300);
+      }, 250);
     };
 
-    // Node 18+ supports recursive watching natively (including macOS via FSEvents).
-    // `fs/promises` watch returns an AsyncIterable directly.
     const pagesDir = rebuildOptions.config.pages.dir;
-    const targets: Array<[string, (name: string) => boolean]> = [
-      [watchPath, (name) => name.endsWith('.mojo')],
-    ];
+    const targets: Array<[string, (name: string) => boolean]> = [];
+    if (watchPath && existsSync(watchPath)) {
+      targets.push([watchPath, (name) => name.endsWith('.mojo')]);
+    }
     if (pagesDir && existsSync(pagesDir)) {
       targets.push([
         pagesDir,
@@ -401,16 +400,15 @@ function startServer(opts: ServerOptions): Promise<void> {
       })();
     }
 
-    console.log(chalk.dim(`  Watching ${watchPath} for changes...`));
+    if (targets.length > 0) {
+      console.log(chalk.dim(`  Watching ${targets.map(([t]) => t).join(', ')} for changes...`));
+    }
   }
 
-  // ── HTTP server ───────────────────────────────────────────────────────────
   return new Promise((done, reject) => {
     const server = createServer(async (req: IncomingMessage, res: ServerResponse) => {
       try {
         const urlPath = (req.url || '/').split('?')[0];
-
-        // SSE live reload endpoint.
         if (watchMode && urlPath === '/_livereload') {
           res.writeHead(200, {
             'Content-Type': 'text/event-stream',
@@ -418,12 +416,11 @@ function startServer(opts: ServerOptions): Promise<void> {
             Connection: 'keep-alive',
             'Access-Control-Allow-Origin': '*',
           });
-          res.write(':\n\n'); // Keep-alive comment
+          res.write(':\n\n');
           sseClients.add(res);
           req.on('close', () => sseClients.delete(res));
           return;
         }
-
         await serveStaticFile(outDir, urlPath, res, watchMode);
       } catch {
         res.writeHead(500);
@@ -458,7 +455,6 @@ function startServer(opts: ServerOptions): Promise<void> {
       console.log();
       console.log(chalk.dim('  Press Ctrl+C to stop'));
       console.log();
-
       open(url);
     });
 
@@ -473,20 +469,13 @@ function startServer(opts: ServerOptions): Promise<void> {
   });
 }
 
-/**
- * Serve a single static file, injecting the live reload script into HTML pages
- * when watch mode is active.
- */
 async function serveStaticFile(
   outDir: string,
   urlPath: string,
   res: ServerResponse,
   injectLivereload: boolean
 ): Promise<void> {
-  // Normalise directory paths to index.html.
   const normalised = urlPath.endsWith('/') ? urlPath + 'index.html' : urlPath;
-
-  // Prevent directory traversal.
   const filePath = resolve(outDir, '.' + normalised);
   if (!filePath.startsWith(outDir)) {
     res.writeHead(403);
@@ -494,7 +483,6 @@ async function serveStaticFile(
     return;
   }
 
-  // Stat the resolved path; fall back to <path>.html when not found.
   let resolvedPath = filePath;
   try {
     const s = await stat(filePath);
@@ -519,7 +507,6 @@ async function serveStaticFile(
   const contentType = MIME_TYPES[ext] || 'application/octet-stream';
   let content: Buffer | string = await readFile(resolvedPath);
 
-  // Inject livereload script before </body> for HTML responses.
   if (injectLivereload && (ext === '.html' || resolvedPath.endsWith('.html'))) {
     const html = content.toString('utf-8');
     content = html.includes('</body>')

@@ -59,7 +59,12 @@ function splitItems(body: string): string[] {
 function parseValue(raw: string): TomlValue | undefined {
   const v = raw.trim();
   if (v === '') return undefined;
-  if (v.startsWith('"""') || v.startsWith("'''")) return undefined;
+  if (v.startsWith('"""') && v.endsWith('"""') && v.length >= 6) {
+    return v.slice(3, -3).replace(/^\r?\n/, '');
+  }
+  if (v.startsWith("'''") && v.endsWith("'''") && v.length >= 6) {
+    return v.slice(3, -3).replace(/^\r?\n/, '');
+  }
   if (v.startsWith('"') && v.endsWith('"') && v.length >= 2) {
     try {
       return JSON.parse(v) as string;
@@ -79,7 +84,20 @@ function parseValue(raw: string): TomlValue | undefined {
     }
     return out;
   }
-  return undefined; // inline tables etc.
+  if (v.startsWith('{') && v.endsWith('}')) {
+    const obj: TomlTable = {};
+    for (const entry of splitItems(v.slice(1, -1))) {
+      const eq = entry.indexOf('=');
+      if (eq < 1) continue;
+      const k = splitKey(entry.slice(0, eq));
+      const val = parseValue(entry.slice(eq + 1));
+      if (val === undefined || k.length === 0) continue;
+      const target = descend(obj, k.slice(0, -1));
+      target[k[k.length - 1]] = val;
+    }
+    return obj;
+  }
+  return undefined;
 }
 
 function descend(root: TomlTable, path: string[]): TomlTable {
@@ -124,10 +142,32 @@ export function parseToml(text: string): TomlTable {
     const eq = line.indexOf('=');
     if (eq < 1) continue;
     const keyPath = splitKey(line.slice(0, eq));
+    const rawLineAfterEq = lines[i].slice(lines[i].indexOf('=') + 1).trimStart();
     let rawValue = line.slice(eq + 1).trim();
 
-    // Multi-line array: keep reading until brackets balance.
-    if (rawValue.startsWith('[')) {
+    // Multi-line triple-quoted string ("""...""" or '''...''')
+    if (rawLineAfterEq.startsWith('"""') || rawLineAfterEq.startsWith("'''")) {
+      const delim = rawLineAfterEq.slice(0, 3);
+      const afterOpen = rawLineAfterEq.slice(3);
+      const closeSameLine = afterOpen.indexOf(delim);
+      if (closeSameLine !== -1) {
+        rawValue = delim + afterOpen.slice(0, closeSameLine) + delim;
+      } else {
+        const chunks: string[] = [afterOpen];
+        let guard = 0;
+        while (i + 1 < lines.length && guard++ < 2000) {
+          const nextLine = lines[++i];
+          const closeIdx = nextLine.indexOf(delim);
+          if (closeIdx !== -1) {
+            chunks.push(nextLine.slice(0, closeIdx));
+            break;
+          }
+          chunks.push(nextLine);
+        }
+        rawValue = delim + chunks.join('\n') + delim;
+      }
+    } else if (rawValue.startsWith('[')) {
+      // Multi-line array: keep reading until brackets balance.
       let guard = 0;
       while (
         (rawValue.match(/\[/g) || []).length > (rawValue.match(/\]/g) || []).length &&

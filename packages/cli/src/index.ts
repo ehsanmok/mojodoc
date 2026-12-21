@@ -13,7 +13,7 @@ const program = new Command();
 program
   .name('mojodoc')
   .description('World-class API documentation generator for Mojo 🔥')
-  .version('0.2.0');
+  .version('0.3.0');
 
 program
   .command('build', { isDefault: true })
@@ -29,6 +29,7 @@ program
   .option('-c, --config <path>', 'Config file path')
   .option('-b, --base-url <url>', 'Base URL for assets and links (e.g., /pprint/ for GitHub Pages)')
   .option('--from-json <file>', 'Build from a saved `mojo doc` JSON file (skips running mojo)')
+  .option('--pages-only', 'Build hand-written markdown pages only (no Mojo package required)')
   .option('--diagnose', 'Show missing docstring warnings', true)
   .option('-v, --verbose', 'Verbose output')
   .action(async (path, options) => {
@@ -43,6 +44,7 @@ program
   .option('-o, --open', 'Open in browser')
   .option('--out-dir <path>', 'Output directory (default: target/doc)')
   .option('-c, --config <path>', 'Config file path')
+  .option('--pages-only', 'Build hand-written markdown pages only (no Mojo package required)')
   .option('-v, --verbose', 'Verbose output')
   .action(async (path, options) => {
     await serve({ ...options, path, port: parseInt(options.port, 10) });
