@@ -28,7 +28,7 @@ enabled = true
 notes = """
 Install from mojo-forge before running examples:
   pixi run -e dev mojodoc ./mypkg
-Prefer `def` over removed `fn` syntax in Mojo 1.3+.
+All public entry points are re-exported from the root __init__.mojo.
 """
 ```
 

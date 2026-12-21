@@ -84,6 +84,6 @@ Every fenced code block includes a language label and a Copy button. Structs and
 
 The search index lives in a single external `search-index.json` file that is fetched on first use, keeping individual HTML pages small. In the search dialog you can:
 
-- Click kind filter chips (`All`, `Pages`, `Modules`, `Functions`, `Structs`, `Traits`, `Aliases`) or type prefixes like `fn:summarize`, `struct:Palette`, `trait:Renderable`, `mod:metrics`, or `page:custom`.
+- Click kind filter chips (`All`, `Pages`, `Modules`, `Functions`, `Structs`, `Traits`, `Aliases`) or type prefixes like `def:summarize`, `struct:Palette`, `trait:Renderable`, `mod:metrics`, or `page:custom`.
 - Search by type signature using `->`, such as `Color -> String` or `-> Float64`.
 - Match symbols by subsequence (`sumlat` finds `summarize_latency`).

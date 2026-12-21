@@ -56,8 +56,8 @@ export const scripts = `
   let activeKind = 'all';
   let selectedIndex = -1;
 
-  const KIND_LABELS = { function: 'fn', struct: 'st', trait: 'tr', alias: 'al', field: 'fd', method: 'fn', page: 'pg', module: 'mod' };
-  const PREFIX_MAP = { fn: 'function', func: 'function', struct: 'struct', st: 'struct', trait: 'trait', tr: 'trait', mod: 'module', module: 'module', page: 'page', pg: 'page', alias: 'alias', const: 'alias' };
+  const KIND_LABELS = { function: 'def', struct: 'st', trait: 'tr', alias: 'al', field: 'fd', method: 'def', page: 'pg', module: 'mod' };
+  const PREFIX_MAP = { def: 'function', func: 'function', struct: 'struct', st: 'struct', trait: 'trait', tr: 'trait', mod: 'module', module: 'module', page: 'page', pg: 'page', alias: 'alias', const: 'alias' };
 
   function loadIndex() {
     if (searchItems) return Promise.resolve(searchItems);
@@ -102,7 +102,7 @@ export const scripts = `
     if (!searchItems) return;
     let query = raw.trim();
     if (!query && activeKind === 'all') {
-      searchResults.innerHTML = '<div class="search-hint">Type a symbol name, filter prefix (<code>fn:</code>, <code>struct:</code>, <code>mod:</code>, <code>page:</code>), or type signature (<code>String -> Int</code>).</div>';
+      searchResults.innerHTML = '<div class="search-hint">Type a symbol name, filter prefix (<code>def:</code>, <code>struct:</code>, <code>mod:</code>, <code>page:</code>), or type signature (<code>String -> Int</code>).</div>';
       selectedIndex = -1;
       return;
     }

@@ -10,7 +10,7 @@ summary: Static documentation generator for Mojo packages and Markdown guides.
 `mojodoc` turns Mojo docstrings and Markdown guides into a single 3-column static site with type-signature search, light and dark Excalidraw diagrams, KaTeX math, and `llms.txt`. The client bundle is ~12 KB gzipped of plain CSS and JavaScript, with no frontend framework.
 
 > [!TIP]
-> Press `⌘K` (or `/`) on this site to open search. Try filtering by `struct:` or `fn:`, or search by Mojo type signature such as `Color -> String`. Open [`ember`](ember/index.html) in the left sidebar to inspect a live Mojo 1.3 API reference next to these guides.
+> Press `⌘K` (or `/`) on this site to open search. Try filtering by `struct:` or `def:`, or search by Mojo type signature such as `Color -> String`. Open [`ember`](ember/index.html) in the left sidebar to inspect a live Mojo 1.3 API reference next to these guides.
 
 ## Quickstart via `mojo-forge`
 

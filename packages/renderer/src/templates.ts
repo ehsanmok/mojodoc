@@ -323,7 +323,7 @@ export function pageTemplate(
 function kindBadge(kind: string): string {
   switch (kind) {
     case 'function':
-      return 'fn';
+      return 'def';
     case 'struct':
       return 'struct';
     case 'trait':
@@ -333,7 +333,7 @@ function kindBadge(kind: string): string {
     case 'field':
       return 'fd';
     case 'method':
-      return 'fn';
+      return 'def';
     default:
       return kind.slice(0, 2);
   }
@@ -478,7 +478,7 @@ export function functionTemplate(fn: FunctionItem): string {
   return `<div class="doc-item function" id="${fn.anchor}"><div class="item-ribbon function"></div>${fn.overloads
     .map(
       (overload, idx) =>
-        `<div class="overload${idx > 0 ? ' additional' : ''}"><div class="item-header"><h3 class="item-title"><span class="kind-badge function">fn</span><span class="item-name">${escapeHtml(fn.name)}</span>${overload.isStatic ? '<span class="modifier-badge">static</span>' : ''}${overload.isAsync ? '<span class="modifier-badge">async</span>' : ''}<a class="item-permalink" href="#${fn.anchor}" aria-label="Permalink to ${escapeHtml(fn.name)}">§</a></h3><div class="item-actions"><button type="button" class="copy-btn" data-copy="${escapeHtml(overload.signature)}" title="Copy signature">${COPY_ICON_SVG}</button></div></div>${overloadBodyHtml(overload, 'h4')}</div>`
+        `<div class="overload${idx > 0 ? ' additional' : ''}"><div class="item-header"><h3 class="item-title"><span class="kind-badge function">def</span><span class="item-name">${escapeHtml(fn.name)}</span>${overload.isStatic ? '<span class="modifier-badge">static</span>' : ''}${overload.isAsync ? '<span class="modifier-badge">async</span>' : ''}<a class="item-permalink" href="#${fn.anchor}" aria-label="Permalink to ${escapeHtml(fn.name)}">§</a></h3><div class="item-actions"><button type="button" class="copy-btn" data-copy="${escapeHtml(overload.signature)}" title="Copy signature">${COPY_ICON_SVG}</button></div></div>${overloadBodyHtml(overload, 'h4')}</div>`
     )
     .join('')}</div>`;
 }
@@ -510,7 +510,7 @@ export function structTemplate(struct: StructItem): string {
 function methodTemplate(fn: FunctionItem, structAnchor: string): string {
   const methodAnchor = `${structAnchor}-${fn.anchor}`;
   const first = fn.overloads[0];
-  return `<details class="doc-item function method method-disclosure" id="${methodAnchor}" open><summary class="method-summary"><span class="method-summary-left"><span class="kind-badge function">fn</span><span class="item-name">${escapeHtml(fn.name)}</span>${first?.isStatic ? '<span class="modifier-badge">static</span>' : ''}${first?.isAsync ? '<span class="modifier-badge">async</span>' : ''}<a class="item-permalink" href="#${methodAnchor}" aria-label="Permalink to ${escapeHtml(fn.name)}">§</a></span><span class="method-summary-text">${first?.summary ? escapeHtml(first.summary) : ''}</span></summary><div class="method-body">${fn.overloads
+  return `<details class="doc-item function method method-disclosure" id="${methodAnchor}" open><summary class="method-summary"><span class="method-summary-left"><span class="kind-badge function">def</span><span class="item-name">${escapeHtml(fn.name)}</span>${first?.isStatic ? '<span class="modifier-badge">static</span>' : ''}${first?.isAsync ? '<span class="modifier-badge">async</span>' : ''}<a class="item-permalink" href="#${methodAnchor}" aria-label="Permalink to ${escapeHtml(fn.name)}">§</a></span><span class="method-summary-text">${first?.summary ? escapeHtml(first.summary) : ''}</span></summary><div class="method-body">${fn.overloads
     .map(
       (overload, idx) =>
         `<div class="overload${idx > 0 ? ' additional' : ''}"><div class="method-actions"><button type="button" class="copy-btn" data-copy="${escapeHtml(overload.signature)}" title="Copy signature">${COPY_ICON_SVG}</button></div>${overloadBodyHtml(overload, 'h5')}</div>`
