@@ -141,7 +141,8 @@ function rewriteMdLinks(html: string, dir: string, slugs: Set<string>, baseUrl: 
 /**
  * Rewrite relative <img src="..."> pointing to discovered page assets (including
  * .excalidraw.svg / .excalidraw.png and standard image formats) so they resolve
- * from any nested page URL, and tag Excalidraw diagrams for theme-aware styling.
+ * from any nested page URL, and emit native light/dark pairs when a sibling
+ * `*.dark.excalidraw.{svg,png}` asset is present.
  */
 function rewriteAssetLinks(
   html: string,
@@ -157,17 +158,33 @@ function rewriteAssetLinks(
       const resolved = resolveRelativePath(dir, cleanSrc);
       if (!assetPaths.has(resolved)) return whole;
       const rewrittenSrc = `${baseUrl}docs/assets/${resolved}${suffix}`;
-      const isExcalidraw = /\.excalidraw\.(svg|png)$/i.test(resolved);
-      if (isExcalidraw) {
-        const attrs = `${pre}src="${rewrittenSrc}"${post}`;
-        if (/\bclass="/i.test(attrs)) {
-          return `<img${attrs.replace(/\bclass="([^"]*)"/i, 'class="$1 excalidraw-img"')}>`;
+      const excalidrawMatch = resolved.match(/^(.*)\.excalidraw\.(svg|png)$/i);
+      if (excalidrawMatch && !excalidrawMatch[1].endsWith('.dark')) {
+        const darkVariant = `${excalidrawMatch[1]}.dark.excalidraw.${excalidrawMatch[2]}`;
+        if (assetPaths.has(darkVariant)) {
+          const darkSrc = `${baseUrl}docs/assets/${darkVariant}${suffix}`;
+          const lightTag = addImgClass(
+            `${pre}src="${rewrittenSrc}"${post}`,
+            'excalidraw-img excalidraw-light'
+          );
+          const darkTag = addImgClass(
+            `${pre}src="${darkSrc}"${post}`,
+            'excalidraw-img excalidraw-dark'
+          );
+          return `<span class="excalidraw-pair">${lightTag}${darkTag}</span>`;
         }
-        return `<img class="excalidraw-img"${attrs}>`;
+        return addImgClass(`${pre}src="${rewrittenSrc}"${post}`, 'excalidraw-img');
       }
       return `<img${pre}src="${rewrittenSrc}"${post}>`;
     }
   );
+}
+
+function addImgClass(attrs: string, extraClass: string): string {
+  if (/\bclass="/i.test(attrs)) {
+    return `<img${attrs.replace(/\bclass="([^"]*)"/i, `class="$1 ${extraClass}"`)}>`;
+  }
+  return `<img class="${extraClass}"${attrs}>`;
 }
 
 /** Search entries for pages and their headings. */

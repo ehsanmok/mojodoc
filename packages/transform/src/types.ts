@@ -17,6 +17,8 @@ export interface PageAsset {
 
 export interface DocSite {
   config: SiteConfig;
+  /** False when built in pages-only mode without a Mojo package. */
+  hasApi: boolean;
   /** Hand-written markdown pages (guides, tutorials), in sidebar order. */
   pages: DocPage[];
   /** Static image/diagram assets discovered inside the pages directory. */
@@ -26,6 +28,8 @@ export interface DocSite {
   navTree: NavNode[];
   allModules: Module[];
 }
+
+export type ThemePreset = 'inferno' | 'midnight' | 'nord' | 'paper' | 'forest';
 
 export interface SiteConfig {
   name: string;
@@ -43,6 +47,8 @@ export interface SiteConfig {
 
 /** Look and feel. Every field is optional; defaults give the stock theme. */
 export interface ThemeConfig {
+  /** Built-in theme preset ("inferno", "midnight", "nord", "paper", "forest"). */
+  preset?: ThemePreset;
   /** Accent color (any CSS color), e.g. "#7c3aed". */
   accent?: string;
   /** Initial color scheme. "auto" follows the OS. */
@@ -302,7 +308,7 @@ export interface SearchIndex {
 
 export interface SearchItem {
   id: string;
-  kind: DocItemKind | 'page';
+  kind: DocItemKind | 'page' | 'module';
   name: string;
   fullPath: string;
   urlPath: string;

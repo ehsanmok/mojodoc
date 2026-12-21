@@ -11,6 +11,22 @@ export function buildSearchIndex(modules: Module[]): SearchIndex {
   const items: SearchItem[] = [];
 
   for (const mod of modules) {
+    // Index module itself (excluding __init__)
+    if (mod.name !== '__init__') {
+      items.push({
+        id: `mod:${mod.fullPath}`,
+        kind: 'module',
+        name: mod.name,
+        fullPath: mod.fullPath,
+        urlPath: mod.urlPath,
+        anchor: '',
+        signature: '',
+        summary: mod.summary,
+        inputTypes: [],
+        outputType: null,
+      });
+    }
+
     // Index functions
     for (const fn of mod.functions) {
       for (const overload of fn.overloads) {
@@ -123,108 +139,4 @@ function normalizeType(type: string): string {
     .toLowerCase()
     .replace(/\s+/g, '')
     .replace(/self\./gi, '');
-}
-
-/**
- * Search the index for a query.
- */
-export function searchIndex(index: SearchIndex, query: string): SearchItem[] {
-  const normalizedQuery = query.toLowerCase().trim();
-
-  if (!normalizedQuery) {
-    return [];
-  }
-
-  // Check for type signature search (contains ->)
-  if (normalizedQuery.includes('->')) {
-    return searchByTypeSignature(index, normalizedQuery);
-  }
-
-  // Regular name/content search
-  return searchByName(index, normalizedQuery);
-}
-
-/**
- * Search by name/content.
- */
-function searchByName(index: SearchIndex, query: string): SearchItem[] {
-  const results: Array<{ item: SearchItem; score: number }> = [];
-
-  for (const item of index.items) {
-    let score = 0;
-
-    // Exact name match
-    if (item.name.toLowerCase() === query) {
-      score += 100;
-    }
-    // Name starts with query
-    else if (item.name.toLowerCase().startsWith(query)) {
-      score += 50;
-    }
-    // Name contains query
-    else if (item.name.toLowerCase().includes(query)) {
-      score += 25;
-    }
-    // Summary contains query
-    else if (item.summary.toLowerCase().includes(query)) {
-      score += 10;
-    }
-    // Signature contains query
-    else if (item.signature.toLowerCase().includes(query)) {
-      score += 5;
-    }
-
-    if (score > 0) {
-      results.push({ item, score });
-    }
-  }
-
-  // Sort by score descending
-  results.sort((a, b) => b.score - a.score);
-
-  return results.slice(0, 50).map((r) => r.item);
-}
-
-/**
- * Search by type signature (e.g., "String -> Int").
- */
-function searchByTypeSignature(index: SearchIndex, query: string): SearchItem[] {
-  const [inputPart, outputPart] = query.split('->').map((s) => s.trim());
-  const inputTypes = inputPart ? inputPart.split(',').map((t) => t.trim().toLowerCase()) : [];
-  const outputType = outputPart ? outputPart.toLowerCase() : null;
-
-  const results: Array<{ item: SearchItem; score: number }> = [];
-
-  for (const item of index.items) {
-    if (item.kind !== 'function' && item.kind !== 'method') {
-      continue;
-    }
-
-    let score = 0;
-
-    // Check output type
-    if (outputType && item.outputType) {
-      if (item.outputType.includes(outputType)) {
-        score += 50;
-      }
-    }
-
-    // Check input types
-    if (inputTypes.length > 0) {
-      const itemInputs = item.inputTypes.join(',');
-      for (const input of inputTypes) {
-        if (itemInputs.includes(input)) {
-          score += 25;
-        }
-      }
-    }
-
-    if (score > 0) {
-      results.push({ item, score });
-    }
-  }
-
-  results.sort((a, b) => b.score - a.score);
-
-  return results.slice(0, 50).map((r) => r.item);
 }

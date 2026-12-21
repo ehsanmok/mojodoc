@@ -25,8 +25,8 @@ export function parseInitFile(content: string): ParsedImport[] {
 
   let currentComment = '';
 
-  for (const line of lines) {
-    const trimmed = line.trim();
+  for (let i = 0; i < lines.length; i++) {
+    const trimmed = lines[i].trim();
 
     // Capture section comments (like "# Core API")
     if (trimmed.startsWith('#') && !trimmed.startsWith('#!')) {
@@ -46,8 +46,8 @@ export function parseInitFile(content: string): ParsedImport[] {
       const [, module, itemsStr] = singleLineMatch;
       const items = itemsStr
         .split(',')
-        .map((i) => i.trim())
-        .filter((i) => i && !i.startsWith('('));
+        .map((item) => item.trim())
+        .filter((item) => item && !item.startsWith('('));
 
       if (items.length > 0) {
         imports.push({
@@ -69,7 +69,7 @@ export function parseInitFile(content: string): ParsedImport[] {
       const items: string[] = [];
 
       // Read continuation lines until )
-      let idx = lines.indexOf(line) + 1;
+      let idx = i + 1;
       while (idx < lines.length) {
         const contLine = lines[idx].trim();
         if (contLine === ')') break;
@@ -81,6 +81,7 @@ export function parseInitFile(content: string): ParsedImport[] {
         }
         idx++;
       }
+      i = idx;
 
       if (items.length > 0) {
         imports.push({
@@ -89,6 +90,7 @@ export function parseInitFile(content: string): ParsedImport[] {
           comment: currentComment || undefined,
         });
       }
+      continue;
     }
 
     // Reset comment after non-comment, non-import line
@@ -126,68 +128,70 @@ export function buildPublicApi(
     })
   );
 
+  // Build per-module item lookup maps for O(1) resolution
+  const itemMaps = new Map<string, Map<string, PublicApiItem>>();
+  for (const [relPath, m] of moduleMap) {
+    const map = new Map<string, PublicApiItem>();
+    for (const fn of m.functions) {
+      map.set(fn.name, {
+        kind: 'function',
+        name: fn.name,
+        sourceModule: relPath,
+        urlPath: m.urlPath,
+        anchor: fn.anchor,
+        summary: fn.overloads[0]?.summary || '',
+      });
+    }
+    for (const s of m.structs) {
+      map.set(s.name, {
+        kind: 'struct',
+        name: s.name,
+        sourceModule: relPath,
+        urlPath: m.urlPath,
+        anchor: s.anchor,
+        summary: s.summary || '',
+      });
+    }
+    for (const t of m.traits) {
+      map.set(t.name, {
+        kind: 'trait',
+        name: t.name,
+        sourceModule: relPath,
+        urlPath: m.urlPath,
+        anchor: t.anchor,
+        summary: t.summary || '',
+      });
+    }
+    for (const a of m.aliases) {
+      map.set(a.name, {
+        kind: 'alias',
+        name: a.name,
+        sourceModule: relPath,
+        urlPath: m.urlPath,
+        anchor: a.anchor,
+        summary: a.summary || '',
+      });
+    }
+    itemMaps.set(relPath, map);
+  }
+
   // Group imports by comment (section)
   const sectionMap = new Map<string, PublicApiItem[]>();
 
   for (const imp of imports) {
-    const sourceModule = moduleMap.get(imp.module);
-    if (!sourceModule) continue;
+    const itemsByName = itemMaps.get(imp.module);
+    if (!itemsByName) continue;
 
     const sectionTitle = imp.comment || 'Public API';
 
-    if (!sectionMap.has(sectionTitle)) {
-      sectionMap.set(sectionTitle, []);
+    let sectionItems = sectionMap.get(sectionTitle);
+    if (!sectionItems) {
+      sectionItems = [];
+      sectionMap.set(sectionTitle, sectionItems);
     }
 
-    const sectionItems = sectionMap.get(sectionTitle)!;
-
     for (const itemName of imp.items) {
-      // Find the item in the source module
-      const fn = sourceModule.functions.find((f) => f.name === itemName);
-      const struct = sourceModule.structs.find((s) => s.name === itemName);
-      const trait = sourceModule.traits.find((t) => t.name === itemName);
-      const alias = sourceModule.aliases.find((a) => a.name === itemName);
-
-      let item: PublicApiItem | null = null;
-
-      if (fn) {
-        item = {
-          kind: 'function',
-          name: fn.name,
-          sourceModule: imp.module,
-          urlPath: sourceModule.urlPath,
-          anchor: fn.anchor,
-          summary: fn.overloads[0]?.summary || '',
-        };
-      } else if (struct) {
-        item = {
-          kind: 'struct',
-          name: struct.name,
-          sourceModule: imp.module,
-          urlPath: sourceModule.urlPath,
-          anchor: struct.anchor,
-          summary: struct.summary || '',
-        };
-      } else if (trait) {
-        item = {
-          kind: 'trait',
-          name: trait.name,
-          sourceModule: imp.module,
-          urlPath: sourceModule.urlPath,
-          anchor: trait.anchor,
-          summary: trait.summary || '',
-        };
-      } else if (alias) {
-        item = {
-          kind: 'alias',
-          name: alias.name,
-          sourceModule: imp.module,
-          urlPath: sourceModule.urlPath,
-          anchor: alias.anchor,
-          summary: alias.summary || '',
-        };
-      }
-
+      const item = itemsByName.get(itemName);
       if (item) {
         sectionItems.push(item);
       }

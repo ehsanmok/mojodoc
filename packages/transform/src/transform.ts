@@ -8,6 +8,10 @@ import type {
   ModuleDecl,
   FunctionDecl,
   FunctionOverload,
+  ArgumentDecl,
+  TypeParameterDecl,
+  ReturnDecl,
+  FieldDecl,
   StructDecl,
   TraitDecl,
   AliasDecl,
@@ -85,14 +89,21 @@ interface TypeLinkContext {
   typeRegistry: TypeRegistry;
 }
 
+function normalizeBaseUrl(raw?: string): string {
+  if (!raw) return '/';
+  return raw.endsWith('/') ? raw : `${raw}/`;
+}
+
 /**
  * Transform mojo doc output into a DocSite structure.
  */
 export function transform(doc: MojoDocOutput, options: TransformOptions = {}): DocSite {
   const decl = doc.decl;
   const moduleFiles = options.moduleFiles || new Map<string, string>();
-  const packageName = options.name || decl.name;
-  const baseUrl = options.baseUrl || '/';
+  // Use the actual Mojo package name (`decl.name`) for type-link URLs so links
+  // match the rendered package directory even when `[package] name` differs.
+  const packageName = decl.name || options.name || '';
+  const baseUrl = normalizeBaseUrl(options.baseUrl);
 
   // Build the type registry by scanning all declarations
   const typeRegistry = buildTypeRegistry(decl, packageName, baseUrl);
@@ -182,12 +193,64 @@ export function transform(doc: MojoDocOutput, options: TransformOptions = {}): D
 
   return {
     config,
+    hasApi: true,
     pages,
     pageAssets,
     rootPackage,
     searchIndex,
     navTree,
     allModules,
+  };
+}
+
+/**
+ * Transform hand-written markdown pages into a pages-only DocSite
+ * (no Mojo package required).
+ */
+export function transformPagesOnly(options: TransformOptions = {}): DocSite {
+  const name = options.name || 'docs';
+  const baseUrl = normalizeBaseUrl(options.baseUrl);
+
+  const config: SiteConfig = {
+    name,
+    version: options.version || '0.3.0',
+    title: options.title || `${name} - Documentation`,
+    description: options.description || '',
+    baseUrl,
+    repository: options.repository,
+    editLink: options.editLink ?? false,
+    theme: { mode: 'auto', ...options.theme },
+    nav: { order: [], hide: [], links: [], ...options.nav },
+    llms: { enabled: true, ...options.llms },
+    pages: { title: 'Docs', sections: [], ...options.pagesConfig },
+  };
+
+  const pageAssets = options.pageAssets ?? [];
+  const assetPaths = new Set(pageAssets.map((a) => a.path));
+  const pages = buildPages(options.pages ?? [], baseUrl, config.pages, assetPaths);
+  const searchIndex = { items: pageSearchItems(pages) };
+
+  const rootPackage: Package = {
+    name,
+    path: name,
+    fullPath: name,
+    summary: config.description,
+    description: '',
+    descriptionHtml: '',
+    modules: [],
+    subpackages: [],
+    publicApi: [],
+  };
+
+  return {
+    config,
+    hasApi: false,
+    pages,
+    pageAssets,
+    rootPackage,
+    searchIndex,
+    navTree: [],
+    allModules: [],
   };
 }
 
@@ -548,7 +611,7 @@ function transformFunction(fn: FunctionDecl, linkCtx: TypeLinkContext): Function
  * Transform a function overload.
  */
 function transformOverload(
-  overload: import('@mojodoc/parser').FunctionOverload,
+  overload: FunctionOverload,
   linkCtx: TypeLinkContext
 ): ProcessedOverload {
   return {
@@ -575,10 +638,7 @@ function transformOverload(
 /**
  * Transform an argument.
  */
-function transformArg(
-  arg: import('@mojodoc/parser').ArgumentDecl,
-  linkCtx: TypeLinkContext
-): ProcessedArg {
+function transformArg(arg: ArgumentDecl, linkCtx: TypeLinkContext): ProcessedArg {
   return {
     name: arg.name,
     type: arg.type,
@@ -600,9 +660,7 @@ function transformArg(
 /**
  * Transform a type parameter.
  */
-function transformTypeParam(
-  param: import('@mojodoc/parser').TypeParameterDecl
-): ProcessedTypeParam {
+function transformTypeParam(param: TypeParameterDecl): ProcessedTypeParam {
   return {
     name: param.name || '',
     type: param.type || '',
@@ -615,10 +673,7 @@ function transformTypeParam(
 /**
  * Transform a return value.
  */
-function transformReturn(
-  ret: import('@mojodoc/parser').ReturnDecl,
-  linkCtx: TypeLinkContext
-): ProcessedReturn {
+function transformReturn(ret: ReturnDecl, linkCtx: TypeLinkContext): ProcessedReturn {
   return {
     type: ret.type,
     typeHtml: highlightType(
@@ -660,10 +715,7 @@ function transformStruct(struct: StructDecl, linkCtx: TypeLinkContext): StructIt
 /**
  * Transform a field.
  */
-function transformField(
-  field: import('@mojodoc/parser').FieldDecl,
-  linkCtx: TypeLinkContext
-): ProcessedField {
+function transformField(field: FieldDecl, linkCtx: TypeLinkContext): ProcessedField {
   return {
     name: field.name,
     type: field.type,
