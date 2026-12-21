@@ -2,37 +2,37 @@
 title: Customization
 section: Authoring
 order: 2
-summary: Theme presets, one-line brand accents, fonts, custom CSS, logos, and navigation controls.
+summary: Theme presets, accent color overrides, fonts, custom CSS, logos, and navigation controls.
 ---
 
 # Customization
 
-`mojodoc` looks great with zero config, and lets you customize as little or as much as you want through composable layers in `mojodoc.toml` (or `[tool.mojodoc]` inside `pixi.toml`).
+`mojodoc` works without a config file, and you can override colors, fonts, logos, CSS, and navigation through `mojodoc.toml` (or `[tool.mojodoc]` inside `pixi.toml`).
 
 ![Customization precedence stack](diagrams/customization-layers.excalidraw.svg)
 
 ## Built-in theme presets
 
-Pick one of five carefully tuned light + dark presets with a single line:
+Pick one of five built-in light and dark presets with a single line:
 
 ```toml
 [theme]
 preset = "nord" # inferno | midnight | nord | paper | forest
 ```
 
-| Preset | Character | Accent |
+| Preset | Palette | Accent |
 | --- | --- | --- |
-| `inferno` *(default)* | Warm charcoal + vibrant Mojo ember | `#ff6b35` |
-| `midnight` | Deep slate-indigo developer console | `#60a5fa` |
-| `nord` | Calm arctic blue-grey palette | `#88c0d0` |
-| `paper` | Crisp editorial serif-friendly ink | `#d9480f` |
-| `forest` | Organic dark pine + emerald glow | `#34d399` |
+| `inferno` *(default)* | Warm charcoal with Mojo orange accent | `#ff6b35` |
+| `midnight` | Dark slate-indigo with blue accent | `#60a5fa` |
+| `nord` | Cool blue-grey arctic palette | `#88c0d0` |
+| `paper` | High-contrast ink palette for long reading | `#d9480f` |
+| `forest` | Dark pine surfaces with emerald accent | `#34d399` |
 
-Every preset automatically adapts to both light and dark modes with a zero-FOUC inline `<head>` script so there is never a white flash on page load.
+Every preset supports both light and dark modes. A short inline `<head>` script resolves the active theme before first paint so pages load without a white flash.
 
-## Accent color, mode & typography
+## Accent color, mode, and typography
 
-Layer your own accent color, initial mode, or custom fonts right on top of any preset:
+Override the accent color, initial mode, or fonts on top of any preset:
 
 ```toml
 [theme]
@@ -44,11 +44,11 @@ font_mono = '"Berkeley Mono", "JetBrains Mono", monospace'
 ```
 
 > [!TIP]
-> When you set `font_sans` or `font_mono`, `mojodoc` skips loading Google Fonts so your custom self-hosted or system fonts render with zero third-party requests.
+> When `font_sans` or `font_mono` is set, `mojodoc` omits the Google Fonts `<link>` so self-hosted or system fonts render without external requests.
 
-## Logo, favicon, footer & `brand.css`
+## Logo, favicon, footer, and `brand.css`
 
-All file paths in `[theme]` are resolved relative to the config file and copied into `assets/custom/`:
+File paths under `[theme]` resolve relative to the config file and copy into `assets/custom/`:
 
 ```toml
 [theme]
@@ -58,20 +58,20 @@ custom_css = "docs/brand.css"
 footer = "Acme Corp · Apache-2.0"
 ```
 
-Inside `brand.css`, you can override any of `mojodoc`'s CSS variables cleanly:
+Inside `brand.css`, you can override any of `mojodoc`'s CSS variables:
 
 | Variable | Role |
 | --- | --- |
-| `--ember` / `--ember-strong` | Primary brand accent & hover state |
+| `--ember` / `--ember-strong` | Primary accent and hover state |
 | `--bg-base` / `--bg-surface` / `--bg-elevated` | Page background, cards, and modals |
-| `--text-primary` / `--text-secondary` / `--text-muted` | Body, secondary, and caption ink |
-| `--border-subtle` / `--border-default` | Dividers and card strokes |
-| `--font-sans` / `--font-mono` | UI/prose and code typography |
+| `--text-primary` / `--text-secondary` / `--text-muted` | Body, secondary, and caption text |
+| `--border-subtle` / `--border-default` | Dividers and card borders |
+| `--font-sans` / `--font-mono` | UI/prose and code fonts |
 | `--sidebar-w` / `--toc-w` / `--header-h` | 3-column layout dimensions |
 
-## Navigation, ordering & hiding internals
+## Navigation, ordering, and hiding internals
 
-Control the header links and API sidebar tree under `[nav]`:
+Configure header links and the API sidebar tree under `[nav]`:
 
 ```toml
 [nav]
@@ -83,9 +83,9 @@ links = [
 ]
 ```
 
-- `order` pins named top-level modules first; remaining modules follow alphabetically.
+- `order` places named top-level modules first; remaining modules follow alphabetically.
 - `hide` omits internal helper modules from the navigation tree.
-- `links` adds external or companion links to the sticky top header.
+- `links` adds external links to the sticky top header (both `{ label = "...", url = "..." }` tables and `"Label|URL"` strings are supported).
 
 ## Complete `mojodoc.toml` reference
 

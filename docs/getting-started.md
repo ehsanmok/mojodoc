@@ -2,16 +2,16 @@
 title: Getting started
 section: Start Here
 order: 1
-summary: Install mojodoc from mojo-forge, build your first site, and write rich Mojo 1.3 docstrings.
+summary: Install mojodoc from mojo-forge, build your first site, and write Mojo 1.3 docstrings.
 ---
 
 # Getting started
 
-`mojodoc` turns the docstrings in your Mojo package — and any optional Markdown guides — into a fast, zero-framework static site.
+`mojodoc` turns the docstrings in a Mojo package and any optional Markdown guides into a static site.
 
 ## 1. Install from `mojo-forge`
 
-The recommended way to install `mojodoc` is via the [`mojo-forge`](https://prefix.dev/channels/mojo-forge) Pixi channel (no source build required):
+Install `mojodoc` from the [`mojo-forge`](https://prefix.dev/channels/mojo-forge) Pixi channel so Pixi fetches a prebuilt package:
 
 ```toml
 # pixi.toml
@@ -30,17 +30,17 @@ dev = { features = ["dev"] }
 ```
 
 > [!NOTE]
-> Want the bleeding-edge `main` branch instead of a release? You can still install directly from Git by adding `preview = ["pixi-build"]` and `mojodoc = { git = "https://github.com/ehsanmok/mojodoc.git", branch = "main" }`.
+> To track the `main` branch instead of a release, add `preview = ["pixi-build"]` under `[workspace]` and set `mojodoc = { git = "https://github.com/ehsanmok/mojodoc.git", branch = "main" }`.
 
 ## 2. Build and preview with live reload
 
-Run `mojodoc` against any directory containing `__init__.mojo`:
+Run `mojodoc` on any directory that contains `__init__.mojo`:
 
 ```bash
 pixi run -e dev mojodoc ./mypackage --open
 ```
 
-`mojodoc` runs a single `mojo doc` pass, writes the static site into `target/doc/`, starts a local HTTP server, and opens your browser. Editing any `.mojo` file, `.md` guide, or diagram asset triggers an incremental rebuild and automatic browser refresh.
+`mojodoc` runs `mojo doc` once, writes the site to `target/doc/`, starts a local HTTP server, and opens a browser tab. Saving any `.mojo` file, `.md` page, or diagram asset rebuilds the site and refreshes the browser.
 
 For CI or one-shot builds:
 
@@ -48,15 +48,15 @@ For CI or one-shot builds:
 pixi run -e dev mojodoc ./mypackage --out-dir target/doc
 ```
 
-Building a hand-written docs site with no Mojo package? Pass `--pages-only` (or simply omit the path when `[pages] dir` is configured):
+If your repo has no Mojo package, pass `--pages-only` (or omit the path when `[pages] dir` is configured):
 
 ```bash
 pixi run -e dev mojodoc --pages-only --open
 ```
 
-## 3. Write clean Mojo docstrings
+## 3. Write Mojo docstrings
 
-`mojodoc` parses Google-style docstrings with full Markdown, fenced code blocks, GitHub callout admonitions, and LaTeX math:
+`mojodoc` parses Google-style docstrings containing Markdown, fenced code blocks, GitHub callout admonitions, and LaTeX math:
 
 ```mojo
 def greet(name: String) raises -> String:
@@ -87,7 +87,7 @@ def greet(name: String) raises -> String:
 
 ### Public API re-exports
 
-Add a module docstring at the top of `__init__.mojo` to introduce your package. Symbols re-exported in `__init__.mojo` are promoted into the **Public API** overview on the package landing page, grouped automatically by comment headers:
+Put a module docstring at the top of `__init__.mojo` to describe the package. Symbols re-exported from `__init__.mojo` appear in the Public API section on the package landing page, grouped by comment headers:
 
 ```mojo
 """My library overview."""
@@ -108,19 +108,19 @@ mojodoc [path] [options]
 | Flag | Description |
 | --- | --- |
 | `-o, --open` | Serve `target/doc` locally with live reload and open a browser |
-| `-p, --port <port>` | Port for the local server (default `3000`, auto-increments if busy) |
+| `-p, --port <port>` | Port for the local server (default `3000`, increments if busy) |
 | `--out-dir <path>` | Output directory (default `target/doc`) |
 | `-b, --base-url <url>` | Base path or full origin (e.g. `/mylib/` or `https://you.github.io/mylib/`) |
 | `-r, --repository <url>` | Repository URL for `[src]` links (auto-detected from `git remote`) |
 | `-c, --config <path>` | Explicit path to `mojodoc.toml` |
 | `--pages-only` | Build Markdown pages only without invoking `mojo doc` |
-| `--from-json <file>` | Render from a pre-generated `mojo doc` JSON file |
+| `--from-json <file>` | Render from a saved `mojo doc` JSON file |
 | `--no-diagnose` | Silence missing-docstring diagnostics from `mojo doc` |
 | `-v, --verbose` | Print warnings and stack traces |
 
 ## Next steps
 
 - [Walk through the bundled `ember` stub library in the API generation tutorial](api-tutorial.md)
-- [Add tutorials, admonitions, and pages-only sites](guides-and-pages.md)
-- [Choose a theme preset and brand your site](customization.md)
-- [Add dual-theme Excalidraw diagrams, Mermaid, and math](diagrams-and-math.md)
+- [Add tutorials, callouts, and pages-only sites](guides-and-pages.md)
+- [Choose a theme preset and customize the look](customization.md)
+- [Add light/dark Excalidraw diagrams, Mermaid, and math](diagrams-and-math.md)

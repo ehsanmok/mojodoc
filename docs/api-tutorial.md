@@ -7,10 +7,10 @@ summary: Walk through the bundled `ember` stub Mojo library to see how docstring
 
 # API generation tutorial
 
-This site builds its own live **API Reference** from a small stub Mojo library bundled right in the repository at [`examples/showcase/ember/`](https://github.com/ehsanmok/mojodoc/tree/main/examples/showcase/ember). Use it as a blueprint for documenting your own Mojo package.
+This site builds its live API Reference from a small stub Mojo library bundled at [`examples/showcase/ember/`](https://github.com/ehsanmok/mojodoc/tree/main/examples/showcase/ember). You can use it as a reference when documenting your own Mojo package.
 
 > [!TIP]
-> Every link below jumps directly into the live generated API pages for `ember` so you can compare the Mojo source against the rendered HTML side-by-side.
+> Each link below jumps directly to the generated API page for `ember` so you can compare the Mojo source against the rendered HTML.
 
 ## 1. Package layout
 
@@ -22,7 +22,7 @@ examples/showcase/ember/
 └── errors.mojo     # Typed Writable error struct
 ```
 
-Build the docs for this package (and these guides) with a single command:
+Build the docs for this package and these guides with one command:
 
 ```bash
 pixi run docs-build
@@ -30,11 +30,11 @@ pixi run docs-build
 pixi run docs
 ```
 
-## 2. Package overview & Public API (`__init__.mojo`)
+## 2. Package overview and public API (`__init__.mojo`)
 
-The module docstring at the top of `__init__.mojo` becomes the [**`ember` package overview**](../../ember/index.html), supporting Markdown, admonitions, and runnable code examples.
+The module docstring at the top of `__init__.mojo` renders as the [`ember` package overview](../../ember/index.html), including Markdown, callouts, and code examples.
 
-Every symbol re-exported via `from .<module> import ...` is automatically promoted into the **Public API** section on the package landing page:
+Symbols re-exported with `from .<module> import ...` are collected into the Public API table on the package landing page:
 
 ```mojo
 from .errors import EmberError
@@ -42,42 +42,40 @@ from .metrics import Counter, clamp_ms, summarize_latency
 from .palette import Color, HexColor, Palette, Renderable
 ```
 
-- See the rendered package page: [**`ember`**](../../ember/index.html)
+Inspect the rendered package page at [`ember`](../../ember/index.html).
 
-## 3. Traits, aliases, structs & LaTeX math (`palette.mojo`)
+## 3. Traits, aliases, structs, and math (`palette.mojo`)
 
-`palette.mojo` demonstrates four common Mojo constructs in one compact file:
+`palette.mojo` exercises four common Mojo declarations in one file:
 
-- **Compile-time type alias** (`comptime HexColor = String`) → [**`HexColor`**](../../ember/palette/index.html#hexcolor)
-- **Trait with required methods** (`trait Renderable`) → [**`Renderable`**](../../ember/palette/index.html#renderable)
-- **Struct with fields, collapsible methods & KaTeX display math** (`$$L = 0.2126 R + 0.7152 G + 0.0722 B$$`) → [**`Color`**](../../ember/palette/index.html#color)
-- **Cross-linked struct types** (`Palette` references `Color`, automatically linked inside signatures and field tables) → [**`Palette`**](../../ember/palette/index.html#palette)
+- Compile-time type alias (`comptime HexColor = String`): see [`HexColor`](../../ember/palette/index.html#hexcolor).
+- Trait with required methods (`trait Renderable`): see [`Renderable`](../../ember/palette/index.html#renderable).
+- Struct with fields, collapsible methods, and a KaTeX display equation (`$$L = 0.2126 R + 0.7152 G + 0.0722 B$$`): see [`Color`](../../ember/palette/index.html#color).
+- Cross-linked struct types (`Palette` stores a `Color`, which links automatically in signatures and field tables): see [`Palette`](../../ember/palette/index.html#palette).
 
-Try clicking **Collapse methods** or **Copy Markdown** in the top-right header of [**`ember.palette`**](../../ember/palette/index.html).
+On [`ember.palette`](../../ember/palette/index.html), try clicking Collapse methods or Copy Markdown in the top-right header.
 
-## 4. Raising functions & compile-time parameters (`metrics.mojo`)
+## 4. Raising functions and compile-time parameters (`metrics.mojo`)
 
-`metrics.mojo` shows how `mojodoc` formats Google-style `Parameters:`, `Args:`, `Returns:`, `Raises:`, and `Example:` sections:
+`metrics.mojo` shows how `mojodoc` renders `Parameters:`, `Args:`, `Returns:`, `Raises:`, and `Example:` sections:
 
-- **Mutable methods & default arguments** (`Counter.increment(mut self, delta: Int = 1)`) → [**`Counter`**](../../ember/metrics/index.html#counter)
-- **Raising function with `Raises:` table** → [**`summarize_latency`**](../../ember/metrics/index.html#summarize-latency)
-- **Compile-time parameterized function** (`clamp_ms[low: Int, high: Int](value: Int) -> Int`) → [**`clamp_ms`**](../../ember/metrics/index.html#clamp-ms)
+- Mutable methods and default arguments (`Counter.increment(mut self, delta: Int = 1)`): see [`Counter`](../../ember/metrics/index.html#counter).
+- Raising function with a `Raises:` section: see [`summarize_latency`](../../ember/metrics/index.html#summarize-latency).
+- Compile-time parameterized function (`clamp_ms[low: Int, high: Int](value: Int) -> Int`): see [`clamp_ms`](../../ember/metrics/index.html#clamp-ms).
 
-## 5. Typed errors & trait conformance (`errors.mojo`)
+## 5. Typed errors and trait conformance (`errors.mojo`)
 
-`errors.mojo` defines a small `Writable` error type with generic `write_to[W: Writer]`:
+`errors.mojo` defines a `Writable` error struct with a generic `write_to[W: Writer]` method. See the rendered module at [`ember.errors`](../../ember/errors/index.html) and [`EmberError`](../../ember/errors/index.html#embererror).
 
-- See the rendered module: [**`ember.errors`**](../../ember/errors/index.html) and [**`EmberError`**](../../ember/errors/index.html#embererror).
+## 6. Try search on `ember`
 
-## 6. Try Spotlight search on `ember`
+Press `⌘K` (or `/`) and try these queries against the live stub package:
 
-Press `⌘K` (or `/`) right now and try these queries against the live stub package:
-
-| Query | What it demonstrates |
+| Query | What it finds |
 | --- | --- |
-| `struct:Palette` | Kind-prefixed filtering |
-| `trait:Renderable` | Filtering directly to traits |
-| `Int -> String` | Type-signature search (finds `summarize_latency`) |
-| `-> Float64` | Return-type search (finds `Color.luminance`) |
-| `mod:metrics` | Jump straight to a module |
-| `sumlat` | Fuzzy subsequence matching (`summarize_latency`) |
+| `struct:Palette` | Structs matching `Palette` |
+| `trait:Renderable` | Traits matching `Renderable` |
+| `Int -> String` | Functions taking `Int` and returning `String` (`summarize_latency`) |
+| `-> Float64` | Functions or methods returning `Float64` (`Color.luminance`) |
+| `mod:metrics` | Modules matching `metrics` |
+| `sumlat` | Subsequence match for `summarize_latency` |

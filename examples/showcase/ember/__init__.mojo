@@ -1,8 +1,8 @@
-"""Ember — compact showcase Mojo package rendered live by mojodoc.
+"""Ember: small stub Mojo package rendered live by mojodoc.
 
-This bundled example demonstrates how `mojodoc` documents a real Mojo package
-with nested modules, traits, structs, generic functions, docstrings, math, and
-re-exported public APIs alongside hand-written Markdown guides.
+This bundled example shows how `mojodoc` documents a Mojo package with modules,
+traits, structs, generic functions, docstrings, math, and re-exported public
+APIs alongside hand-written Markdown guides.
 
 > [!TIP]
 > Press `⌘K` (or `/`) and try searching `Color -> String` or `struct:Palette`

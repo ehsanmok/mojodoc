@@ -4,7 +4,7 @@ version = "0.3.0"
 
 [site]
 title = "mojodoc"
-description = "Fast, lightweight, next-generation documentation generator for Mojo."
+description = "Static documentation generator for Mojo packages and Markdown guides."
 base_url = "/"
 repository = "https://github.com/ehsanmok/mojodoc"
 
@@ -14,7 +14,7 @@ mode = "auto"
 logo = "docs/logo.svg"
 favicon = "docs/logo.svg"
 custom_css = "docs/brand.css"
-footer = "mojodoc v0.3.0 — MIT Licensed · Built with mojodoc"
+footer = "mojodoc v0.3.0 · MIT Licensed · Built with mojodoc"
 
 [pages]
 dir = "docs"
@@ -31,7 +31,7 @@ links = [
 [llms]
 enabled = true
 notes = """
-mojodoc generates static documentation sites and LLM-ready llms.txt / llms-full.txt files for Mojo packages.
+mojodoc generates static documentation sites and llms.txt / llms-full.txt files for Mojo packages.
 Install from mojo-forge in pixi.toml using:
   channels = ["https://prefix.dev/mojo-forge", "https://conda.modular.com/max", "conda-forge"]
   mojodoc = ">=0.3.0,<0.4"

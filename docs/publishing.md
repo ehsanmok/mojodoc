@@ -2,12 +2,12 @@
 title: Publishing
 section: Distribution
 order: 2
-summary: Deploy your mojodoc site automatically to GitHub Pages from CI using mojo-forge.
+summary: Deploy a mojodoc site to GitHub Pages from CI using mojo-forge.
 ---
 
 # Publishing
 
-`target/doc/` is a self-contained static directory with zero server dependencies — deploy it to GitHub Pages, Cloudflare Pages, Netlify, or any static bucket.
+`target/doc/` is a static directory with no server requirements, so you can host it on GitHub Pages, Cloudflare Pages, Netlify, or any static object store.
 
 ## 1. Set your `base_url`
 
@@ -19,11 +19,11 @@ base_url = "https://you.github.io/mylib/"
 ```
 
 > [!IMPORTANT]
-> Always include the trailing slash on `base_url`. Using the full `https://...` URL ensures links inside `llms.txt` are absolute too.
+> Include the trailing slash on `base_url`. Using the full `https://...` URL makes links inside `llms.txt` absolute as well.
 
 ## 2. Add the GitHub Actions workflow
 
-With `mojodoc` installed from `mojo-forge` in your `pixi.toml`, CI builds stay fast and reproducible:
+With `mojodoc` installed from `mojo-forge` in `pixi.toml`, CI builds stay quick and reproducible:
 
 ```yaml
 # .github/workflows/docs.yml
@@ -71,15 +71,15 @@ jobs:
         uses: actions/deploy-pages@v4
 ```
 
-Then open **Settings → Pages** in your GitHub repository and select **GitHub Actions** as the source.
+Open Settings, then Pages in your GitHub repository and select GitHub Actions as the source.
 
 ## 3. Custom domains
 
-If you configure a custom domain (e.g. `docs.mylib.dev`), set `base_url = "https://docs.mylib.dev/"` and place a `CNAME` file in `target/doc/` right before `upload-pages-artifact`.
+If you use a custom domain such as `docs.mylib.dev`, set `base_url = "https://docs.mylib.dev/"` and write a `CNAME` file into `target/doc/` before `upload-pages-artifact`.
 
 ## Troubleshooting
 
-- **Missing styles or 404 assets on Pages**: Double-check that `base_url` matches your repository path (`/mylib/`) and ends with `/`.
-- **`mojo doc` fails in CI**: Fix any Mojo compile errors reported by `mojo doc`; `mojodoc` invokes `mojo doc` directly through Pixi so your project's exact Mojo toolchain is used.
-- **No Mojo package in repo**: Run `mojodoc --pages-only` (or ensure `[pages] dir` is set) to publish Markdown guides without invoking Mojo.
-- **Want to inspect the built site locally before pushing?**: Run `pixi run -e dev mojodoc ./mylib --open` to verify every link, diagram, and search result at `http://localhost:3000/`.
+- Missing styles or 404 assets on Pages: check that `base_url` matches your repository path (`/mylib/`) and ends with `/`.
+- `mojo doc` fails in CI: fix the Mojo compiler errors it prints. `mojodoc` runs `mojo doc` through Pixi using your project's Mojo toolchain.
+- No Mojo package in the repository: run `mojodoc --pages-only` (or set `[pages] dir`) to publish Markdown guides without invoking Mojo.
+- Previewing before pushing: run `pixi run -e dev mojodoc ./mylib --open` to check links, diagrams, and search at `http://localhost:3000/`.

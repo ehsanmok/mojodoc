@@ -12,45 +12,28 @@
 </p>
 
 <p align="center">
-  <strong>Fast, lightweight, next-generation documentation generator for Mojo.</strong><br>
-  Unified Markdown guides &amp; nested API reference, 3-column reading layout, type-signature search, dual-theme Excalidraw &amp; Mermaid diagrams, build-time KaTeX math, and LLM-ready <code>llms.txt</code> — in ~12 KB gzipped of zero-framework CSS &amp; JS.
+  <strong>Static documentation generator for Mojo packages and Markdown guides.</strong><br>
+  Builds a 3-column static site with API reference, guides, <code>A -&gt; B</code> type-signature search, dual-theme Excalidraw and Mermaid diagrams, build-time KaTeX math, and <code>llms.txt</code> in ~12 KB gzipped of CSS and JavaScript.
 </p>
 
-## Why mojodoc?
+## What it builds
 
-Rather than splitting tutorials and API docs across two tools, `mojodoc` generates a single fast static site with modern authoring ergonomics out of the box:
+`mojodoc` generates API docs and Markdown tutorials in one static bundle, with shared navigation and search:
 
-| Capability | `mojo doc` | `cargo doc` + `mdBook` | `mojodoc` v0.3.0 |
+| Feature | `mojo doc` | `cargo doc` + `mdBook` | `mojodoc` v0.3.0 |
 | --- | --- | --- | --- |
-| Unified Guides + Nested API Tree | — | Two separate sites | **One site, sidebar & search index** |
-| 3-Column Layout + Sticky Right TOC | — | Partial | **Built-in with active scroll-spy** |
-| Spotlight Search (`⌘K` / `/`) | — | Separate indices | **Lazy JSON, kind filters & `A -> B` type search** |
-| Excalidraw, Mermaid & KaTeX Math | — | Manual plugins | **First-class + native dual-theme SVGs** |
-| GitHub Admonitions & Code Copy | — | Extra preprocessors | **Built-in (`NOTE`, `TIP`, `WARNING`, …)** |
-| AI / Agent Readiness | — | — | **`llms.txt`, `llms-full.txt` & Copy Markdown** |
-| Theme Presets & Brand CSS | — | Heavy overrides | **5 presets (`inferno`, `nord`, …) + 1-line accent** |
-| Client Payload (`styles.css` + `main.js`) | Raw JSON | >150 KB | **~12 KB gzipped, zero inline search bloat** |
-
-## Architecture
-
-`mojodoc` runs as a four-package pipeline (`@mojodoc/cli` → `@mojodoc/parser` → `@mojodoc/transform` → `@mojodoc/renderer`) that turns Mojo packages, Markdown guides, and diagram assets into a zero-framework static site:
-
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/mojodoc-pipeline.dark.excalidraw.svg">
-    <source media="(prefers-color-scheme: light)" srcset="docs/diagrams/mojodoc-pipeline.excalidraw.svg">
-    <img src="docs/diagrams/mojodoc-pipeline.excalidraw.svg" alt="mojodoc v0.3.0 architecture">
-  </picture>
-</p>
-
-1. **Inputs & CLI (`@mojodoc/cli`)** — Merges `CLI flags > mojodoc.toml > [tool.mojodoc] > defaults`, runs a single `mojo doc` pass (or skips Mojo in `--pages-only` / `--from-json` modes), and collects `.mojo` docstrings, `.md` guides, and diagram assets.
-2. **Parser (`@mojodoc/parser`)** — Normalizes raw `mojo doc` JSON into a typed declaration tree of arbitrarily nested packages, modules, overloads, structs, traits, and aliases.
-3. **Transform (`@mojodoc/transform`)** — Builds a cross-package `TypeRegistry` for zero-copy signature linking, extracts grouped Public API re-exports from `__init__.mojo`, renders Markdown with `highlight.js/lib/core`, build-time KaTeX math, GitHub admonitions, code copy headers, and dual-theme Excalidraw pairs, and emits a unified `DocSite` IR + `SearchIndex` with `A -> B` type metadata.
-4. **Renderer (`@mojodoc/renderer`)** — Writes the 3-column HTML site, external lazy `search-index.json`, `llms.txt` / `llms-full.txt`, and minified `styles.css` + `main.js` (~12 KB gzipped) concurrently via `Promise.all`, with zero-FOUC theming and optional SSE live reload (`--open`).
+| Guides and nested API tree | None | Two separate sites | One site, sidebar, and search index |
+| 3-column layout and right TOC | None | Partial | Built in with scroll-spy |
+| Search (`⌘K` or `/`) | None | Separate indices | Lazy JSON, kind filters, and `A -> B` type search |
+| Diagrams and math | None | Manual plugins | Excalidraw light/dark pairs, Mermaid, and build-time KaTeX |
+| Callouts and code copy | None | Extra preprocessors | GitHub callouts (`NOTE`, `TIP`, `WARNING`, ...) and copy buttons |
+| Agent output | None | None | `llms.txt`, `llms-full.txt`, and Copy Markdown |
+| Theming | None | Manual CSS overrides | 5 presets (`inferno`, `midnight`, `nord`, `paper`, `forest`) and accent override |
+| Client assets (`styles.css` + `main.js`) | Raw JSON | >150 KB | ~12 KB gzipped, external search index |
 
 ## Installation
 
-Add `mojodoc` from [mojo-forge](https://prefix.dev/channels/mojo-forge) to your project's `pixi.toml`:
+Add `mojodoc` from [mojo-forge](https://prefix.dev/channels/mojo-forge) to `pixi.toml`:
 
 ```toml
 [workspace]
@@ -71,7 +54,7 @@ dev = { features = ["dev"] }
 pixi install
 ```
 
-Requires [pixi](https://pixi.sh). For the latest commit on `main` (requires `preview = ["pixi-build"]` under `[workspace]`):
+This requires [pixi](https://pixi.sh). To track `main` directly instead of a release, add `preview = ["pixi-build"]` under `[workspace]` and use a Git dependency:
 
 ```toml
 [feature.dev.dependencies]
@@ -94,11 +77,11 @@ pixi run -e dev mojodoc ./mypackage --base-url https://you.github.io/mypackage/
 pixi run -e dev mojodoc --pages-only --open
 ```
 
-Source links (`[src]`) are auto-detected from your `git remote`, and `__init__.mojo` re-exports are promoted into a grouped **Public API** section on the package landing page.
+Source links (`[src]`) come from your `git remote`. Re-exports in `__init__.mojo` appear in a grouped Public API table on the package page.
 
-## Customization
+## Configuration
 
-Drop an optional `mojodoc.toml` next to `pixi.toml` (or configure `[tool.mojodoc]` inside `pixi.toml`). Precedence: CLI flags > `mojodoc.toml` > `[tool.mojodoc]` > defaults.
+Create an optional `mojodoc.toml` next to `pixi.toml`, or put settings under `[tool.mojodoc]` in `pixi.toml`. Precedence is CLI flags, then `mojodoc.toml`, then `[tool.mojodoc]`, then defaults.
 
 ```toml
 [theme]
@@ -125,36 +108,53 @@ Guidance placed at the top of llms.txt and llms-full.txt for coding agents.
 """
 ```
 
-## Showcase
+## Architecture
 
-Real Mojo projects published with `mojodoc`:
+`mojodoc` is split into four workspace packages (`@mojodoc/cli`, `@mojodoc/parser`, `@mojodoc/transform`, and `@mojodoc/renderer`) wired as a linear build pipeline:
 
-- [**mojodoc**](https://ehsanmok.github.io/mojodoc/) — Self-hosted guides + live bundled `ember` Mojo 1.3 API reference
-- [**flare**](https://ehsanmok.github.io/flare/) — Pure-Mojo networking library (TCP, UDP, TLS 1.3, HTTP/1.1, WebSocket)
-- [**json**](https://ehsanmok.github.io/json/) — High-performance SIMD JSON parser and serializer
-- [**pprint**](https://ehsanmok.github.io/pprint/) — Zero-boilerplate reflection-driven pretty printer
-- [**mozz**](https://ehsanmok.github.io/mozz/) — Coverage-guided fuzzer for Mojo
-- [**sqlite**](https://ehsanmok.github.io/sqlite/) — SQLite library with ORM support
-- [**morph**](https://ehsanmok.github.io/morph/) — Type-safe serialization framework
-- [**tempo**](https://ehsanmok.github.io/tempo/) — Date, time, and duration library
-- [**envo**](https://ehsanmok.github.io/envo/) — Typed environment variable loader
-- [**uuid**](https://ehsanmok.github.io/uuid/) — UUID generation and parsing
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/mojodoc-pipeline.dark.excalidraw.svg">
+    <source media="(prefers-color-scheme: light)" srcset="docs/diagrams/mojodoc-pipeline.excalidraw.svg">
+    <img src="docs/diagrams/mojodoc-pipeline.excalidraw.svg" alt="mojodoc v0.3.0 architecture">
+  </picture>
+</p>
+
+1. `@mojodoc/cli` merges configuration from CLI flags, `mojodoc.toml`, and `pixi.toml`. It invokes `mojo doc` once (or skips Mojo under `--pages-only` and `--from-json`) and reads `.mojo` files, `.md` guides, and diagram assets from disk.
+2. `@mojodoc/parser` validates and normalizes the `mojo doc` JSON into a typed tree of nested packages, modules, overloads, structs, traits, parameters, and aliases.
+3. `@mojodoc/transform` builds a cross-package `TypeRegistry` for signature linking, extracts Public API re-exports from `__init__.mojo`, renders Markdown with `highlight.js/lib/core`, build-time KaTeX, GitHub callouts, code copy headers, and light/dark Excalidraw pairs, and produces a unified `DocSite` and `SearchIndex` with `A -> B` type metadata.
+4. `@mojodoc/renderer` writes the 3-column HTML pages, external `search-index.json`, `llms.txt`, `llms-full.txt`, and minified `styles.css` and `main.js` (~12 KB gzipped) in parallel with `Promise.all`, and serves live-reloading previews over SSE when `--open` is passed.
+
+See the [architecture guide](https://ehsanmok.github.io/mojodoc/#architecture) for the full breakdown.
+
+## Projects using mojodoc
+
+- [mojodoc](https://ehsanmok.github.io/mojodoc/): self-hosted guides and live `ember` Mojo 1.3 API reference
+- [flare](https://ehsanmok.github.io/flare/): pure-Mojo networking library (TCP, UDP, TLS 1.3, HTTP/1.1, WebSocket)
+- [json](https://ehsanmok.github.io/json/): SIMD JSON parser and serializer
+- [pprint](https://ehsanmok.github.io/pprint/): reflection-driven pretty printer
+- [mozz](https://ehsanmok.github.io/mozz/): coverage-guided fuzzer for Mojo
+- [sqlite](https://ehsanmok.github.io/sqlite/): SQLite library with ORM support
+- [morph](https://ehsanmok.github.io/morph/): type-safe serialization framework
+- [tempo](https://ehsanmok.github.io/tempo/): date, time, and duration library
+- [envo](https://ehsanmok.github.io/envo/): typed environment variable loader
+- [uuid](https://ehsanmok.github.io/uuid/): UUID generation and parsing
 
 ## Documentation
 
-Full tutorials, visual examples, and live API showcase are published at **[ehsanmok.github.io/mojodoc](https://ehsanmok.github.io/mojodoc/)**:
+Full guides and a live API reference are published at [ehsanmok.github.io/mojodoc](https://ehsanmok.github.io/mojodoc/):
 
 | Guide | What it covers |
 | --- | --- |
 | [Getting started](docs/getting-started.md) | `mojo-forge` install, live reload, Mojo 1.3 docstrings, CLI flags |
-| [API generation tutorial](docs/api-tutorial.md) | Live walkthrough of the bundled `ember` stub Mojo package |
-| [Guides and pages](docs/guides-and-pages.md) | Unified guides + API, `--pages-only`, frontmatter, admonitions, Spotlight search |
-| [Customization](docs/customization.md) | Theme presets, accent & fonts, logo, `brand.css` variables, nav config |
-| [Diagrams and math](docs/diagrams-and-math.md) | `@excalidraw/cli` dual-theme SVGs, Mermaid diagrams, KaTeX math, lightbox |
-| [llms.txt & AI readiness](docs/llms-txt.md) | `llms.txt`, `llms-full.txt`, multi-line `[llms] notes`, Copy Markdown |
+| [API generation tutorial](docs/api-tutorial.md) | Walkthrough of the bundled `ember` stub Mojo package |
+| [Guides and pages](docs/guides-and-pages.md) | Guides and API together, `--pages-only`, frontmatter, callouts, search |
+| [Customization](docs/customization.md) | Theme presets, accent and fonts, logo, `brand.css` variables, nav config |
+| [Diagrams and math](docs/diagrams-and-math.md) | `@excalidraw/cli` light/dark SVGs, Mermaid diagrams, KaTeX math, lightbox |
+| [llms.txt and agent output](docs/llms-txt.md) | `llms.txt`, `llms-full.txt`, multi-line `[llms] notes`, Copy Markdown |
 | [Publishing](docs/publishing.md) | GitHub Pages CI workflow, `base_url`, custom domains, troubleshooting |
 
-## CLI Options
+## CLI options
 
 | Option | Description |
 | --- | --- |
@@ -171,7 +171,7 @@ Full tutorials, visual examples, and live API showcase are published at **[ehsan
 
 ## Development
 
-Only [pixi](https://pixi.sh) is required — it provides Node 22+, pnpm, and Mojo 1.3 with zero global installs.
+Only [pixi](https://pixi.sh) is needed. It provides Node 22+, pnpm, and Mojo 1.3 without global installs.
 
 ```bash
 git clone https://github.com/ehsanmok/mojodoc.git && cd mojodoc
