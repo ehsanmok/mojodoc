@@ -1,6 +1,6 @@
 {
   "name": "@mojodoc/renderer",
-  "version": "0.1.0",
+  "version": "0.3.0",
   "description": "Static site renderer for mojodoc",
   "type": "module",
   "main": "./dist/index.js",
