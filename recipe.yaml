@@ -38,23 +38,25 @@ build:
 
 requirements:
   build:
-    - nodejs >=20
-    - pnpm >=9
+    - nodejs >=22
+    - pnpm >=10
   host:
-    - nodejs >=20
-    - pnpm >=9
+    - nodejs >=22
+    - pnpm >=10
   run:
-    - nodejs >=20
+    - nodejs >=22
 
 about:
   homepage: https://github.com/ehsanmok/mojodoc
+  documentation: https://ehsanmok.github.io/mojodoc/
   license: MIT
-  summary: World-class API documentation generator for Mojo
+  summary: Static documentation generator for Mojo packages and Markdown guides
   description: |
-    mojodoc generates beautiful API documentation for Mojo libraries.
+    mojodoc builds static documentation sites from Mojo docstrings and Markdown guides.
     Features include:
-    - Modern dark-mode-first "Inferno" theme
-    - Full-text search with Cmd+K / Ctrl+K
-    - Public API extraction from __init__.mojo
-    - Source links to GitHub/GitLab
-    - Zero config - reads metadata from pixi.toml
+    - 3-column reading layout with unified guides, nested API tree, and right-rail TOC
+    - Lazy Spotlight search with kind filters and A -> B type-signature matching
+    - Five built-in light/dark theme presets and custom CSS overrides
+    - Dual-theme Excalidraw SVGs, Mermaid diagrams, build-time KaTeX math, and GitHub callouts
+    - Automatic llms.txt, llms-full.txt, and Copy Markdown export
+    - Pages-only mode and live-reloading local dev server
