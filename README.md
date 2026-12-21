@@ -16,14 +16,6 @@
   Unified Markdown guides &amp; nested API reference, 3-column reading layout, type-signature search, dual-theme Excalidraw &amp; Mermaid diagrams, build-time KaTeX math, and LLM-ready <code>llms.txt</code> — in ~12 KB gzipped of zero-framework CSS &amp; JS.
 </p>
 
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/mojodoc-pipeline.dark.excalidraw.svg">
-    <source media="(prefers-color-scheme: light)" srcset="docs/diagrams/mojodoc-pipeline.excalidraw.svg">
-    <img src="docs/diagrams/mojodoc-pipeline.excalidraw.svg" alt="mojodoc v0.3.0 architecture">
-  </picture>
-</p>
-
 ## Why mojodoc?
 
 Rather than splitting tutorials and API docs across two tools, `mojodoc` generates a single fast static site with modern authoring ergonomics out of the box:
@@ -38,6 +30,23 @@ Rather than splitting tutorials and API docs across two tools, `mojodoc` generat
 | AI / Agent Readiness | — | — | **`llms.txt`, `llms-full.txt` & Copy Markdown** |
 | Theme Presets & Brand CSS | — | Heavy overrides | **5 presets (`inferno`, `nord`, …) + 1-line accent** |
 | Client Payload (`styles.css` + `main.js`) | Raw JSON | >150 KB | **~12 KB gzipped, zero inline search bloat** |
+
+## Architecture
+
+`mojodoc` runs as a four-package pipeline (`@mojodoc/cli` → `@mojodoc/parser` → `@mojodoc/transform` → `@mojodoc/renderer`) that turns Mojo packages, Markdown guides, and diagram assets into a zero-framework static site:
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/mojodoc-pipeline.dark.excalidraw.svg">
+    <source media="(prefers-color-scheme: light)" srcset="docs/diagrams/mojodoc-pipeline.excalidraw.svg">
+    <img src="docs/diagrams/mojodoc-pipeline.excalidraw.svg" alt="mojodoc v0.3.0 architecture">
+  </picture>
+</p>
+
+1. **Inputs & CLI (`@mojodoc/cli`)** — Merges `CLI flags > mojodoc.toml > [tool.mojodoc] > defaults`, runs a single `mojo doc` pass (or skips Mojo in `--pages-only` / `--from-json` modes), and collects `.mojo` docstrings, `.md` guides, and diagram assets.
+2. **Parser (`@mojodoc/parser`)** — Normalizes raw `mojo doc` JSON into a typed declaration tree of arbitrarily nested packages, modules, overloads, structs, traits, and aliases.
+3. **Transform (`@mojodoc/transform`)** — Builds a cross-package `TypeRegistry` for zero-copy signature linking, extracts grouped Public API re-exports from `__init__.mojo`, renders Markdown with `highlight.js/lib/core`, build-time KaTeX math, GitHub admonitions, code copy headers, and dual-theme Excalidraw pairs, and emits a unified `DocSite` IR + `SearchIndex` with `A -> B` type metadata.
+4. **Renderer (`@mojodoc/renderer`)** — Writes the 3-column HTML site, external lazy `search-index.json`, `llms.txt` / `llms-full.txt`, and minified `styles.css` + `main.js` (~12 KB gzipped) concurrently via `Promise.all`, with zero-FOUC theming and optional SSE live reload (`--open`).
 
 ## Installation
 
