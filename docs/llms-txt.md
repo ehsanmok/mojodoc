@@ -1,40 +1,57 @@
 ---
-title: llms.txt
-section: Guides
-order: 4
-summary: How mojodoc makes your library easy for AI agents to read.
+title: llms.txt & AI readiness
+section: Distribution
+order: 1
+summary: Ship clean Markdown for coding agents via llms.txt, llms-full.txt, and Copy as Markdown.
 ---
 
-# llms.txt
+# llms.txt & AI readiness
 
-Every build writes two files to the site root, following [llmstxt.org](https://llmstxt.org). No configuration needed.
+Every `mojodoc` build automatically publishes machine-readable documentation following the [llms.txt](https://llmstxt.org/) specification alongside a one-click **Copy Markdown** button in the UI.
+
+## Generated files
 
 | File | Purpose |
 | --- | --- |
-| `llms.txt` | A short index: title, summary, your guides, your public API and a link to every package and module. Agents read this first and fetch what they need. |
-| `llms-full.txt` | The whole reference as one markdown file: guides, then every module with signatures, args, returns, raises, fields and methods. Paste it into a context window. |
+| `/llms.txt` | Compact index of every guide, package, module, and public symbol with links and summaries |
+| `/llms-full.txt` | Complete self-contained Markdown bundle of all guides and full API signatures/docstrings |
 
-Each page also links to `llms.txt` in its `<head>` and footer.
+`mojodoc` also injects `<link rel="alternate" type="text/plain" title="llms.txt" href="...">` in `<head>` and links `llms.txt` in the footer so agents and crawlers discover it immediately.
 
-## Make it useful
+## Multi-line `[llms] notes`
+
+Give AI coding agents project-specific rules, installation commands, or sharp edges using triple-quoted TOML strings in `mojodoc.toml`:
 
 ```toml
 [llms]
-summary = "One line saying what the library is for."
-notes = "Things an agent should know: always call close(), requires Mojo 1.x, errors raise DemoError."
+enabled = true
+notes = """
+Install from mojo-forge before running examples:
+  pixi run -e dev mojodoc ./mypkg
+Prefer `def` over removed `fn` syntax in Mojo 1.3+.
+"""
 ```
 
-`summary` and `notes` appear at the top of both files. The best signal for agents is a good docstring on every public item: the files are built from your docstrings.
+Notes appear near the top of both `llms.txt` and `llms-full.txt` so every agent session starts with the exact context it needs.
 
-## Absolute links
+## Absolute URLs for deployed sites
 
-Agents fetch `llms.txt` from a URL, so links should be absolute. Build with a full base URL:
+Set `[site] base_url` to your full deployed origin so links inside `llms.txt` resolve when fetched outside a browser:
 
-```bash
-pixi run -e dev mojodoc ./mylib --base-url https://me.github.io/mylib/
+```toml
+[site]
+base_url = "https://you.github.io/mylib/"
 ```
 
-## Turn it off
+With a full origin configured, `mojodoc` automatically converts root-relative paths into absolute URLs inside `llms.txt` while keeping HTML asset paths fast and clean.
+
+## Copy as Markdown
+
+Every guide and API module page includes a **Copy Markdown** button in the page header. Clicking it converts the rendered article into clean Markdown and copies it straight to the clipboard — ideal for pasting a single module or guide into a chat without dragging in navigation chrome.
+
+## Disabling `llms.txt`
+
+If you want to omit `llms.txt` and `llms-full.txt` from a build:
 
 ```toml
 [llms]

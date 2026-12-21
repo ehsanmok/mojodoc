@@ -1,0 +1,39 @@
+[package]
+name = "mojodoc"
+version = "0.3.0"
+
+[site]
+title = "mojodoc"
+description = "Fast, lightweight, next-generation documentation generator for Mojo."
+base_url = "/"
+repository = "https://github.com/ehsanmok/mojodoc"
+
+[theme]
+preset = "inferno"
+mode = "auto"
+logo = "docs/logo.svg"
+favicon = "docs/logo.svg"
+custom_css = "docs/brand.css"
+footer = "mojodoc v0.3.0 — MIT Licensed · Built with mojodoc"
+
+[pages]
+dir = "docs"
+title = "Documentation"
+sections = ["Start Here", "Authoring", "Distribution"]
+
+[nav]
+links = [
+  { label = "Showcase", url = "https://ehsanmok.github.io/flare/" },
+  { label = "mojo-forge", url = "https://prefix.dev/channels/mojo-forge" },
+  { label = "Changelog", url = "https://github.com/ehsanmok/mojodoc/releases" },
+]
+
+[llms]
+enabled = true
+notes = """
+mojodoc generates static documentation sites and LLM-ready llms.txt / llms-full.txt files for Mojo packages.
+Install from mojo-forge in pixi.toml using:
+  channels = ["https://prefix.dev/mojo-forge", "https://conda.modular.com/max", "conda-forge"]
+  mojodoc = ">=0.3.0,<0.4"
+Use `mojodoc ./mypkg --open` for live-reloading local previews or `mojodoc --pages-only` for markdown-only docs.
+"""

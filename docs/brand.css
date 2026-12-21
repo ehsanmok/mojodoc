@@ -1,0 +1,29 @@
+/* Custom brand polish for mojodoc's own documentation site.
+ * Loaded after the built-in stylesheet via [theme] custom_css = "docs/brand.css".
+ */
+
+.prose h1 {
+  letter-spacing: -0.03em;
+}
+
+.prose blockquote {
+  background: color-mix(in srgb, var(--ember) 5%, var(--bg-surface));
+  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+  padding: 0.75rem 1.1rem;
+}
+
+.prose table th {
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+}
+
+.prose table td:first-child code {
+  color: var(--ember);
+  font-weight: 600;
+}
+
+.excalidraw-pair .excalidraw-img {
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.14);
+}

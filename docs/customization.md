@@ -1,120 +1,128 @@
 ---
 title: Customization
-section: Guides
+section: Authoring
 order: 2
-summary: Change colors, fonts, logo, navigation and footer from one small config file.
+summary: Theme presets, one-line brand accents, fonts, custom CSS, logos, and navigation controls.
 ---
 
 # Customization
 
-Everything is optional and lives in **`mojodoc.toml`** next to your `pixi.toml` (or under `[tool.mojodoc]` in `pixi.toml`). Precedence: CLI flags, then `mojodoc.toml`, then `[tool.mojodoc]`, then defaults. Paths in the file are relative to the file.
+`mojodoc` looks great with zero config, and lets you customize as little or as much as you want through composable layers in `mojodoc.toml` (or `[tool.mojodoc]` inside `pixi.toml`).
 
-## The 60-second restyle
+![Customization precedence stack](diagrams/customization-layers.excalidraw.svg)
+
+## Built-in theme presets
+
+Pick one of five carefully tuned light + dark presets with a single line:
 
 ```toml
 [theme]
-accent = "#7c5cff"      # links, active items, tags: everything derives from this
-mode = "auto"           # auto (follow the OS) | light | dark
+preset = "nord" # inferno | midnight | nord | paper | forest
+```
+
+| Preset | Character | Accent |
+| --- | --- | --- |
+| `inferno` *(default)* | Warm charcoal + vibrant Mojo ember | `#ff6b35` |
+| `midnight` | Deep slate-indigo developer console | `#60a5fa` |
+| `nord` | Calm arctic blue-grey palette | `#88c0d0` |
+| `paper` | Crisp editorial serif-friendly ink | `#d9480f` |
+| `forest` | Organic dark pine + emerald glow | `#34d399` |
+
+Every preset automatically adapts to both light and dark modes with a zero-FOUC inline `<head>` script so there is never a white flash on page load.
+
+## Accent color, mode & typography
+
+Layer your own accent color, initial mode, or custom fonts right on top of any preset:
+
+```toml
+[theme]
+preset = "midnight"
+mode = "auto" # "auto" | "light" | "dark"
+accent = "#a855f7"
+font_sans = '"Plus Jakarta Sans", system-ui, sans-serif'
+font_mono = '"Berkeley Mono", "JetBrains Mono", monospace'
+```
+
+> [!TIP]
+> When you set `font_sans` or `font_mono`, `mojodoc` skips loading Google Fonts so your custom self-hosted or system fonts render with zero third-party requests.
+
+## Logo, favicon, footer & `brand.css`
+
+All file paths in `[theme]` are resolved relative to the config file and copied into `assets/custom/`:
+
+```toml
+[theme]
 logo = "docs/logo.svg"
-footer = "© 2026 Acme"
-```
-
-Rebuild and your whole site is re-themed. Visitors can still toggle light/dark; their choice is remembered.
-
-## Fonts
-
-```toml
-[theme]
-font_sans = "'Source Serif 4', Georgia, serif"
-font_mono = "'Fira Code', monospace"
-```
-
-Fonts are plain CSS `font-family` values. The default Inter and JetBrains Mono load from Google Fonts. To use your own font, load it in `custom_css`:
-
-```css
-@font-face {
-  font-family: "Acme Sans";
-  src: url("https://example.com/acme-sans.woff2") format("woff2");
-}
-```
-
-## Custom CSS
-
-`custom_css` is loaded after the built-in styles, so anything you set wins. Override the CSS variables to restyle surfaces without touching selectors:
-
-```toml
-[theme]
+favicon = "docs/logo.svg"
 custom_css = "docs/brand.css"
+footer = "Acme Corp · Apache-2.0"
 ```
 
-```css
-/* docs/brand.css */
-:root {
-  --content-max-width: 960px;   /* wider reading column */
-  --sidebar-width: 320px;
-  --radius-lg: 4px;             /* squarer cards */
-  --color-struct: #22c55e;      /* tag color for structs */
-}
+Inside `brand.css`, you can override any of `mojodoc`'s CSS variables cleanly:
 
-/* Dark surfaces (the default theme) */
-:root, [data-theme="dark"] {
-  --bg-void: #0b0f17;           /* page background */
-  --bg-surface: #111827;        /* cards */
-  --bg-elevated: #1f2937;       /* inline code, hovers */
-}
-
-/* Light surfaces */
-[data-theme="light"] {
-  --bg-void: #fbfaf7;
-  --bg-surface: #ffffff;
-}
-```
-
-| Variable | Controls |
+| Variable | Role |
 | --- | --- |
-| `--ember` | Accent color (set by `accent`) |
-| `--bg-void`, `--bg-deep`, `--bg-surface`, `--bg-raised`, `--bg-elevated` | Backgrounds, darkest to lightest |
-| `--text-primary`, `--text-secondary`, `--text-muted`, `--text-dim` | Text colors |
-| `--border-subtle`, `--border-default` | Borders |
-| `--font-sans`, `--font-mono` | Fonts |
-| `--content-max-width`, `--sidebar-width`, `--header-height` | Layout |
-| `--radius-sm` … `--radius-xl` | Corner rounding |
-| `--color-function`, `--color-struct`, `--color-trait`, `--color-alias`, `--color-field`, `--color-module` | Kind tag colors |
+| `--ember` / `--ember-strong` | Primary brand accent & hover state |
+| `--bg-base` / `--bg-surface` / `--bg-elevated` | Page background, cards, and modals |
+| `--text-primary` / `--text-secondary` / `--text-muted` | Body, secondary, and caption ink |
+| `--border-subtle` / `--border-default` | Dividers and card strokes |
+| `--font-sans` / `--font-mono` | UI/prose and code typography |
+| `--sidebar-w` / `--toc-w` / `--header-h` | 3-column layout dimensions |
 
-## Navigation
+## Navigation, ordering & hiding internals
+
+Control the header links and API sidebar tree under `[nav]`:
 
 ```toml
 [nav]
-order = ["core", "net"]          # listed names first, at every level of the tree
-hide = ["internal", "net.tls"]   # bare names or dotted paths
+order = ["core", "client", "errors"]
+hide = ["_internal", "bench"]
 links = [
-  "Changelog|/docs/changelog/index.html",
-  "Discord|https://discord.gg/xyz",
+  { label = "GitHub", url = "https://github.com/you/mylib" },
+  { label = "Changelog", url = "https://github.com/you/mylib/releases" },
 ]
 ```
 
-- `order` and `hide` apply to the API tree in the sidebar. Everything else stays alphabetical.
-- `links` adds buttons to the header bar. A URL starting with `/` is relative to your site; anything with `https://` is external.
+- `order` pins named top-level modules first; remaining modules follow alphabetically.
+- `hide` omits internal helper modules from the navigation tree.
+- `links` adds external or companion links to the sticky top header.
 
-## Site details
+## Complete `mojodoc.toml` reference
 
 ```toml
+[package]
+name = "mylib"
+version = "1.0.0"
+
 [site]
-title = "mylib docs"                         # browser tab title
-description = "Fast things for Mojo."
-repository = "https://github.com/me/mylib"   # source links; auto-detected from git
-base_url = "/mylib/"                         # for GitHub Pages project sites
+title = "mylib"
+description = "Fast Mojo utilities."
+base_url = "https://you.github.io/mylib/"
+repository = "https://github.com/you/mylib"
+edit_link = true
+
+[theme]
+preset = "inferno"
+mode = "auto"
+accent = "#ff6b35"
+logo = "docs/logo.svg"
+favicon = "docs/logo.svg"
+custom_css = "docs/brand.css"
+footer = "Built with mojodoc"
+
+[pages]
+dir = "docs"
+title = "Guides"
+sections = ["Start Here", "Authoring", "Distribution"]
+
+[nav]
+order = ["core", "net"]
+hide = ["_internal"]
+links = [{ label = "Releases", url = "https://github.com/you/mylib/releases" }]
+
+[llms]
+enabled = true
+notes = """
+Multi-line guidance for coding agents using this library.
+"""
 ```
-
-## Reference
-
-| Section | Key | Default |
-| --- | --- | --- |
-| `[site]` | `title`, `description`, `repository`, `base_url`, `edit_link` | from `pixi.toml` / git |
-| `[theme]` | `accent`, `mode`, `font_sans`, `font_mono`, `logo`, `favicon`, `custom_css`, `footer` | stock theme, `auto` |
-| `[nav]` | `order`, `hide`, `links` | empty |
-| `[pages]` | `dir`, `title`, `sections` | no pages, `Docs` |
-| `[llms]` | `enabled`, `summary`, `notes` | `true` |
-| `[output]` | `dir` | `target/doc` |
-
-Unknown keys are ignored, so a typo will not fail your build; if a setting seems to have no effect, check its spelling.

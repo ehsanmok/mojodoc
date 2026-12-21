@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36" width="36" height="36" fill="none">
+  <defs>
+    <linearGradient id="ember-grad" x1="6" y1="4" x2="30" y2="33" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffb347"/>
+      <stop offset="48%" stop-color="#ff6b35"/>
+      <stop offset="100%" stop-color="#d9381e"/>
+    </linearGradient>
+    <linearGradient id="core-grad" x1="18" y1="14" x2="18" y2="29" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#fff4d6"/>
+      <stop offset="100%" stop-color="#ff9a52"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="32" height="32" rx="9" fill="url(#ember-grad)" fill-opacity="0.14" stroke="url(#ember-grad)" stroke-width="1.5"/>
+  <path d="M18.6 7.2c.4 3.4-2.2 5.2-3.4 7.1-1.3 2-1.8 4-.8 6.1.3-1.4 1.3-2.5 2.4-3.1-.3 2.5 1.6 4.1 1.6 6.4 0 2.1-1.5 3.8-3.6 4.1 1.1.5 2.2.8 3.5.8 4.4 0 7.7-3.3 7.7-7.8 0-5.1-3.3-9.2-7.4-13.6Z" fill="url(#ember-grad)"/>
+  <path d="M18 16.5c-.3 1.8-2.2 3-2.2 5.2 0 1.9 1.4 3.3 3.2 3.3s3.1-1.4 3.1-3.3c0-2.4-1.8-3.9-4.1-5.2Z" fill="url(#core-grad)"/>
+</svg>

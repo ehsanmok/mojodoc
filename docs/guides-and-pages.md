@@ -1,76 +1,91 @@
 ---
 title: Guides and pages
-section: Guides
-order: 3
-summary: Add tutorials, a home page and a changelog in plain markdown.
+section: Authoring
+order: 1
+summary: Unify Markdown tutorials with API reference, admonitions, Spotlight search, and pages-only sites.
 ---
 
 # Guides and pages
 
-API docs answer "what does this do?". Guides answer "how do I use it?". Add markdown pages next to the API reference by pointing mojodoc at a folder:
+API docs explain *what* a symbol does; guides explain *how* the pieces fit together. `mojodoc` renders your Markdown files right beside your API reference in a unified 3-column layout with shared navigation and search.
+
+![3-column reading-first site anatomy](diagrams/site-anatomy.excalidraw.svg)
+
+## Enabling guides
+
+Point `[pages]` at a directory of Markdown files in `mojodoc.toml`:
 
 ```toml
 [pages]
 dir = "docs"
-title = "Docs"                                   # header link label
-sections = ["Start here", "Guides", "Reference"] # sidebar order
+title = "Guides"
+sections = ["Start Here", "Authoring", "Distribution"]
 ```
 
-```
-docs/
-├── index.md            # becomes the site home page
-├── getting-started.md
-├── guides/
-│   ├── tcp.md
-│   └── tls.md
-└── changelog.md
-```
+- `docs/index.md` becomes the site home page (`/`). Without it, `/` redirects straight to your root Mojo package.
+- Every other `.md` file becomes `/docs/<slug>/index.html`.
+- Relative links like `[Customization](customization.md#theme-presets)` are rewritten automatically to the generated HTML URLs, while external URLs are left untouched.
+- A sticky **On this page** table of contents is generated automatically in the right rail with active scroll-spy.
 
 ## Frontmatter
 
-Every key is optional:
+Every Markdown file supports optional YAML-style frontmatter:
 
 ```markdown
 ---
-title: Your first connection
-section: Start here
-order: 2
-summary: One line shown in search and llms.txt.
+title: Getting started
+section: Start Here
+order: 1
+summary: Install mojodoc and build your first documentation site.
 ---
-
-# Your first connection
-
-Content...
 ```
 
-| Key | Default |
-| --- | --- |
-| `title` | the first `# Heading`, then the file name |
-| `section` | the folder name, or "Start here" for top-level files |
-| `order` | within a section, ascending; ties sort by title |
-| `summary` | the first paragraph |
+| Field | Default | Purpose |
+| --- | --- | --- |
+| `title` | First `# Heading` or filename | Sidebar label, `<title>`, and search title |
+| `section` | First path segment or `""` | Groups pages under collapsible sidebar sections |
+| `order` | `100` | Sort order within a section (ties sort alphabetically) |
+| `summary` | First paragraph | `<meta name="description">`, search snippet, and `llms.txt` blurb |
 
-The leading `# Heading` is used as the page title and not repeated in the body.
+## Pages-only mode
 
-## Linking
+Need a fast documentation site for a tool, RFC collection, or spec without any Mojo source tree? Run in **pages-only mode**:
 
-Link between pages with relative `.md` paths. mojodoc rewrites them to the generated URLs, and the links still work when you browse the folder on GitHub:
-
-```markdown
-See [TCP in depth](guides/tcp.md#streams) or go [home](../index.md).
+```bash
+mojodoc --pages-only --open
 ```
 
-Link to API items from anywhere with the generated path, for example `/mylib/net/tcp/index.html#tcpstream` (include your `base_url`).
+When `[pages] dir` is configured and no Mojo package exists in the current directory, `mojodoc` automatically switches to pages-only mode — skipping `mojo doc` completely while still generating the 3-column site, Spotlight search, and `llms.txt`.
 
-## What pages get
+## GitHub-style callout admonitions
 
-- A sidebar grouped by section, with the current page highlighted.
-- An "On this page" table of contents built from `##` and `###` headings, with anchor links.
-- Previous / next links following sidebar order.
-- Syntax-highlighted code blocks, tables, task lists and callouts (blockquotes).
-- Search entries for each page and each heading.
-- A place in `llms.txt` and `llms-full.txt`.
+Prefix any blockquote with `[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]`, or `[!CAUTION]` — they work in both Markdown guides and Mojo docstrings:
 
-## Home page
+> [!NOTE]
+> Useful context that readers should keep in mind while skimming a guide.
 
-If the folder has an `index.md` it becomes the site root. Without it, the root redirects to the API reference. The header always shows `Docs` and `API` links so readers can move between the two.
+> [!TIP]
+> Shortcuts and best practices — like pressing `/` anywhere on the page to jump straight to Spotlight search.
+
+> [!IMPORTANT]
+> Key architectural constraints or invariants that affect correctness.
+
+> [!WARNING]
+> Caveats that require attention before deploying to production.
+
+> [!CAUTION]
+> Destructive operations or breaking behavior that could lose data.
+
+## Ergonomic reading & code UX
+
+- **One-click code copy**: Every fenced code block automatically gets a language label and a Copy button.
+- **Collapsible struct & trait methods**: Dense Mojo types wrap their methods in expandable disclosures with a **Collapse all / Expand all** toggle at the top of the module page.
+- **Copy as Markdown**: Every page and module includes a **Copy Markdown** button so readers can paste clean context directly into an AI assistant.
+
+## Spotlight search (`⌘K` or `/`)
+
+The search index lives in a single external `search-index.json` that is lazy-fetched on first use, keeping individual HTML pages tiny. Inside Spotlight you can:
+
+- Click kind filter chips (`All`, `Pages`, `Modules`, `Functions`, `Structs`, `Traits`, `Aliases`) or type prefixes like `fn:summarize`, `struct:Palette`, `trait:Renderable`, `mod:metrics`, or `page:custom`.
+- Search by **type signature** using `->`, e.g. `Color -> String` or `-> Float64`.
+- Match symbols with fast subsequence matching (`sumlat` finds `summarize_latency`).
