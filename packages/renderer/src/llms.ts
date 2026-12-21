@@ -71,36 +71,38 @@ export function buildLlmsTxt(site: DocSite): string {
     }
   }
 
-  const apiItems = site.rootPackage.publicApi.flatMap((s) => s.items);
-  if (apiItems.length > 0) {
-    out.push('## Public API', '');
-    for (const item of apiItems) {
+  if (site.hasApi) {
+    const apiItems = site.rootPackage.publicApi.flatMap((s) => s.items);
+    if (apiItems.length > 0) {
+      out.push('## Public API', '');
+      for (const item of apiItems) {
+        out.push(
+          linkLine(
+            `${item.name}`,
+            pageUrl(site, item.urlPath, item.anchor),
+            `${item.kind}${item.summary ? ` - ${item.summary}` : ''}`
+          )
+        );
+      }
+      out.push('');
+    }
+
+    for (const pkg of walkPackages(site.rootPackage)) {
+      const mods = realModules(pkg);
+      if (mods.length === 0 && pkg !== site.rootPackage) continue;
+      out.push(`## ${pkg.fullPath}`, '');
       out.push(
         linkLine(
-          `${item.name}`,
-          pageUrl(site, item.urlPath, item.anchor),
-          `${item.kind}${item.summary ? ` - ${item.summary}` : ''}`
+          `${pkg.fullPath} (package overview)`,
+          pageUrl(site, pkg.fullPath.replace(/\./g, '/')),
+          pkg.summary
         )
       );
+      for (const mod of mods) {
+        out.push(linkLine(mod.fullPath, pageUrl(site, mod.urlPath), mod.summary));
+      }
+      out.push('');
     }
-    out.push('');
-  }
-
-  for (const pkg of walkPackages(site.rootPackage)) {
-    const mods = realModules(pkg);
-    if (mods.length === 0 && pkg !== site.rootPackage) continue;
-    out.push(`## ${pkg.fullPath}`, '');
-    out.push(
-      linkLine(
-        `${pkg.fullPath} (package overview)`,
-        pageUrl(site, pkg.fullPath.replace(/\./g, '/')),
-        pkg.summary
-      )
-    );
-    for (const mod of mods) {
-      out.push(linkLine(mod.fullPath, pageUrl(site, mod.urlPath), mod.summary));
-    }
-    out.push('');
   }
 
   return (
@@ -220,14 +222,16 @@ export function buildLlmsFullTxt(site: DocSite): string {
     if (p.markdown.trim()) out.push(p.markdown.trim(), '');
   }
 
-  for (const pkg of walkPackages(site.rootPackage)) {
-    for (const mod of realModules(pkg)) out.push(...moduleMarkdown(site, mod));
-    const init = pkg.modules.find((m) => m.name === '__init__');
-    if (
-      init &&
-      (init.functions.length || init.structs.length || init.traits.length || init.aliases.length)
-    ) {
-      out.push(...moduleMarkdown(site, init));
+  if (site.hasApi) {
+    for (const pkg of walkPackages(site.rootPackage)) {
+      for (const mod of realModules(pkg)) out.push(...moduleMarkdown(site, mod));
+      const init = pkg.modules.find((m) => m.name === '__init__');
+      if (
+        init &&
+        (init.functions.length || init.structs.length || init.traits.length || init.aliases.length)
+      ) {
+        out.push(...moduleMarkdown(site, init));
+      }
     }
   }
   return (

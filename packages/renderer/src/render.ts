@@ -1,5 +1,6 @@
 /**
- * Main renderer - generates static HTML site from DocSite.
+ * Main renderer - generates static HTML site from DocSite with parallel I/O
+ * and minified lightweight assets.
  */
 
 import { mkdir, writeFile, rm, copyFile } from 'fs/promises';
@@ -17,217 +18,273 @@ import { buildLlmsTxt, buildLlmsFullTxt } from './llms.js';
 import { styles } from './styles.js';
 import { scripts } from './scripts.js';
 
-export interface RenderOptions {
-  outDir: string;
+/** Safely minify CSS by stripping block comments and redundant whitespace. */
+export function minifyCss(css: string): string {
+  return css
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/\s+/g, ' ')
+    .replace(/\s*([{};,])\s*/g, '$1')
+    .replace(/;}/g, '}')
+    .trim();
+}
+
+/** Safely compact JS by removing full-line comments, indentation, and blank lines. */
+export function compactJs(js: string): string {
+  return js
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => line.length > 0 && !line.startsWith('//'))
+    .join('\n');
+}
+
+const MINIFIED_STYLES = minifyCss(styles);
+const COMPACT_SCRIPTS = compactJs(scripts);
+
+interface FileWriteTask {
+  dest: string;
+  content: string;
+}
+
+interface FileCopyTask {
+  src: string;
+  dest: string;
 }
 
 /**
  * Render a DocSite to static HTML files.
+ * All directory creation is deduplicated and file writes/copies execute in parallel.
  */
 export async function render(site: DocSite, outDir: string): Promise<void> {
-  // Clean output directory if it exists (always regenerate fresh)
   if (existsSync(outDir)) {
     await rm(outDir, { recursive: true, force: true });
   }
 
-  // Create output directory
-  await mkdir(outDir, { recursive: true });
+  const dirs = new Set<string>([outDir, join(outDir, 'assets')]);
+  const writes: FileWriteTask[] = [];
+  const copies: FileCopyTask[] = [];
 
-  // Write assets
-  await writeAssets(outDir);
-  await copyThemeFiles(site, outDir);
-  await copyPageAssets(site, outDir);
+  const queueWrite = (dest: string, content: string) => {
+    dirs.add(dirname(dest));
+    writes.push({ dest, content });
+  };
 
-  // Render package index
-  await renderPackage(site, site.rootPackage, outDir, '');
+  const queueCopy = (src: string, dest: string) => {
+    dirs.add(dirname(dest));
+    copies.push({ src, dest });
+  };
 
-  // Write search index
-  await writeFile(join(outDir, 'search-index.json'), JSON.stringify(site.searchIndex, null, 2));
+  // Static CSS & JS assets (minified/compacted once per process)
+  queueWrite(join(outDir, 'assets', 'styles.css'), MINIFIED_STYLES);
+  queueWrite(join(outDir, 'assets', 'main.js'), COMPACT_SCRIPTS);
 
-  // LLM-friendly exports (https://llmstxt.org)
-  if (site.config.llms.enabled) {
-    await writeFile(join(outDir, 'llms.txt'), buildLlmsTxt(site));
-    await writeFile(join(outDir, 'llms-full.txt'), buildLlmsFullTxt(site));
-  }
-
-  // Hand-written pages (guides, tutorials)
-  for (const page of site.pages) {
-    const { html, toc } = pageTemplate(page, site);
-    const dir = join(outDir, page.urlPath);
-    await mkdir(dir, { recursive: true });
-    await writeFile(join(dir, 'index.html'), layoutTemplate(html, site, page.urlPath, toc));
-  }
-
-  // The root is the home page when there is one (index.md), else a redirect to the API docs
-  if (site.pages.some((p) => p.slug === 'index')) return;
-  const redirectHtml = rootRedirectTemplate(site.rootPackage.name, site.config.baseUrl);
-  await writeFile(join(outDir, 'index.html'), redirectHtml);
-}
-
-/**
- * Generate a redirect HTML page for the root URL.
- */
-function rootRedirectTemplate(packageName: string, baseUrl: string): string {
-  const targetUrl = `${baseUrl}${packageName}/`.replace(/\/+/g, '/');
-  return `<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta http-equiv="refresh" content="0; url=${targetUrl}">
-  <title>Redirecting...</title>
-  <style>
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      height: 100vh;
-      margin: 0;
-      background: #0d1117;
-      color: #c9d1d9;
-    }
-    a { color: #58a6ff; }
-  </style>
-</head>
-<body>
-  <p>Redirecting to <a href="${targetUrl}">${packageName} documentation</a>...</p>
-</body>
-</html>`;
-}
-
-/**
- * Write CSS and JS assets.
- */
-async function writeAssets(outDir: string): Promise<void> {
-  const assetsDir = join(outDir, 'assets');
-  await mkdir(assetsDir, { recursive: true });
-
-  await writeFile(join(assetsDir, 'styles.css'), styles);
-  await writeFile(join(assetsDir, 'main.js'), scripts);
-}
-
-/**
- * Copy user-supplied theme files (logo, favicon, custom CSS) into assets/custom/.
- */
-async function copyThemeFiles(site: DocSite, outDir: string): Promise<void> {
+  // User-supplied theme files (logo, favicon, custom CSS)
   const t = site.config.theme;
   for (const file of [t.logo, t.favicon, t.customCss]) {
     if (!file) continue;
     if (!existsSync(file)) throw new Error(`Theme file not found: ${file}`);
-    const dest = join(outDir, customAssetPath(file));
-    await mkdir(join(outDir, 'assets', 'custom'), { recursive: true });
-    await copyFile(file, dest);
+    queueCopy(file, join(outDir, customAssetPath(file)));
   }
-}
 
-/**
- * Copy image and diagram assets discovered inside the pages directory into docs/assets/.
- */
-async function copyPageAssets(site: DocSite, outDir: string): Promise<void> {
-  const assets = site.pageAssets ?? [];
-  for (const asset of assets) {
+  // Page image/diagram assets
+  for (const asset of site.pageAssets ?? []) {
     if (!existsSync(asset.sourcePath)) continue;
-    const dest = join(outDir, 'docs', 'assets', asset.path);
-    await mkdir(dirname(dest), { recursive: true });
-    await copyFile(asset.sourcePath, dest);
+    queueCopy(asset.sourcePath, join(outDir, 'docs', 'assets', asset.path));
   }
+
+  // Compact minified search index (lazy-loaded on search open)
+  queueWrite(join(outDir, 'search-index.json'), JSON.stringify(site.searchIndex));
+
+  // LLM-friendly exports (https://llmstxt.org)
+  if (site.config.llms.enabled) {
+    queueWrite(join(outDir, 'llms.txt'), buildLlmsTxt(site));
+    queueWrite(join(outDir, 'llms-full.txt'), buildLlmsFullTxt(site));
+  }
+
+  // Precompute page route set once for all rendered pages
+  const pageUrlSet = new Set(site.pages.map((p) => p.urlPath));
+
+  // API reference pages (packages & modules)
+  if (site.hasApi) {
+    collectPackageWrites(site, site.rootPackage, outDir, '', pageUrlSet, queueWrite);
+  }
+
+  // Hand-written pages (guides, tutorials)
+  for (let i = 0; i < site.pages.length; i++) {
+    const page = site.pages[i];
+    const { html, toc } = pageTemplate(page, site, i);
+    queueWrite(
+      join(outDir, page.urlPath, 'index.html'),
+      layoutTemplate(html, site, page.urlPath, toc, pageUrlSet)
+    );
+  }
+
+  // Root index redirect when no index.md home page exists
+  const hasHome = site.pages.some((p) => p.slug === 'index');
+  if (!hasHome) {
+    const targetPath = site.hasApi
+      ? `${site.rootPackage.name}/`
+      : site.pages[0]
+        ? `${site.pages[0].urlPath}/`
+        : '';
+    const redirectLabel = site.hasApi ? site.rootPackage.name : site.config.name;
+    queueWrite(
+      join(outDir, 'index.html'),
+      rootRedirectTemplate(redirectLabel, targetPath, site.config.baseUrl)
+    );
+  }
+
+  // Create all unique directories in parallel, then write & copy all files in parallel
+  await Promise.all([...dirs].map((dir) => mkdir(dir, { recursive: true })));
+  await Promise.all([
+    ...writes.map((w) => writeFile(w.dest, w.content)),
+    ...copies.map((c) => copyFile(c.src, c.dest)),
+  ]);
 }
 
-/**
- * Render a package and its contents.
- */
-async function renderPackage(
+function collectPackageWrites(
   site: DocSite,
   pkg: Package,
   outDir: string,
-  parentPath: string
-): Promise<void> {
+  parentPath: string,
+  pageUrlSet: Set<string>,
+  queueWrite: (dest: string, content: string) => void
+): void {
   const pkgDir = parentPath ? join(outDir, parentPath, pkg.name) : join(outDir, pkg.name);
-  await mkdir(pkgDir, { recursive: true });
-
   const currentPath = parentPath ? `${parentPath}/${pkg.name}` : pkg.name;
 
-  // Render package index
-  const indexContent = packageIndexTemplate(pkg, site.config.baseUrl, parentPath);
-  const indexHtml = layoutTemplate(indexContent, site, currentPath);
-  await writeFile(join(pkgDir, 'index.html'), indexHtml);
+  const { html: indexContent, toc } = packageIndexTemplateWithToc(
+    pkg,
+    site.config.baseUrl,
+    parentPath
+  );
+  queueWrite(
+    join(pkgDir, 'index.html'),
+    layoutTemplate(indexContent, site, currentPath, toc, pageUrlSet)
+  );
 
-  // Render modules
   for (const mod of pkg.modules) {
-    if (mod.name === '__init__') {
-      // __init__ content goes on package index, but we still create module page
-      // for direct linking
-      continue;
-    }
-
-    await renderModule(site, mod, pkgDir, currentPath);
+    if (mod.name === '__init__') continue;
+    const modPath = `${currentPath}/${mod.name}`;
+    const sourceLink = site.config.repository
+      ? buildSourceLink(site.config.repository, site.rootPackage.name, mod.sourceFile)
+      : null;
+    const { html: modContent, toc: modToc } = moduleTemplateWithToc(
+      mod,
+      sourceLink,
+      site.config.baseUrl
+    );
+    queueWrite(
+      join(pkgDir, mod.name, 'index.html'),
+      layoutTemplate(modContent, site, modPath, modToc, pageUrlSet)
+    );
   }
 
-  // Render subpackages
   for (const subPkg of pkg.subpackages) {
-    await renderPackage(site, subPkg, outDir, currentPath);
+    collectPackageWrites(site, subPkg, outDir, currentPath, pageUrlSet, queueWrite);
   }
 }
 
-/**
- * Render a module page.
- */
-async function renderModule(
-  site: DocSite,
+function moduleTemplateWithToc(
   mod: Module,
-  parentDir: string,
-  parentPath: string
-): Promise<void> {
-  const modDir = join(parentDir, mod.name);
-  await mkdir(modDir, { recursive: true });
+  sourceLink: string | null,
+  baseUrl: string
+): { html: string; toc: string } {
+  const html = moduleTemplate(mod, sourceLink, baseUrl);
+  const groups: Array<{
+    id: string;
+    label: string;
+    items: Array<{ name: string; anchor: string }>;
+  }> = [];
+  if (mod.functions.length > 0) {
+    groups.push({
+      id: 'functions',
+      label: 'Functions',
+      items: mod.functions.map((f) => ({ name: f.name, anchor: f.anchor })),
+    });
+  }
+  if (mod.structs.length > 0) {
+    groups.push({
+      id: 'structs',
+      label: 'Structs',
+      items: mod.structs.map((s) => ({ name: s.name, anchor: s.anchor })),
+    });
+  }
+  if (mod.traits.length > 0) {
+    groups.push({
+      id: 'traits',
+      label: 'Traits',
+      items: mod.traits.map((t) => ({ name: t.name, anchor: t.anchor })),
+    });
+  }
+  if (mod.aliases.length > 0) {
+    groups.push({
+      id: 'constants',
+      label: 'Constants & Aliases',
+      items: mod.aliases.map((a) => ({ name: a.name, anchor: a.anchor })),
+    });
+  }
 
-  const currentPath = `${parentPath}/${mod.name}`;
+  if (groups.length === 0) return { html, toc: '' };
 
-  // Build source link if repository is configured
-  const sourceLink = site.config.repository
-    ? buildSourceLink(site.config.repository, site.rootPackage.name, mod.sourceFile)
-    : null;
-
-  const content = moduleTemplate(mod, sourceLink, site.config.baseUrl);
-  const html = layoutTemplate(content, site, currentPath);
-
-  await writeFile(join(modDir, 'index.html'), html);
+  const toc = `<div class="toc-header">On this page</div><ul class="page-toc">${groups
+    .map(
+      (g) =>
+        `<li class="toc-l2"><a href="#${g.id}" class="toc-link">${g.label} <span class="toc-count">${g.items.length}</span></a></li>${g.items
+          .map(
+            (item) =>
+              `<li class="toc-l3"><a href="#${item.anchor}" class="toc-link toc-mono">${escapeHtmlSmall(item.name)}</a></li>`
+          )
+          .join('')}`
+    )
+    .join('')}</ul>`;
+  return { html, toc };
 }
 
-/**
- * Get the relative path to root from a given path.
- */
-export function getRelativeRoot(path: string): string {
-  const depth = path.split('/').filter(Boolean).length;
-  if (depth === 0) return '.';
-  return Array(depth).fill('..').join('/');
+function packageIndexTemplateWithToc(
+  pkg: Package,
+  baseUrl: string,
+  parentPath: string
+): { html: string; toc: string } {
+  const html = packageIndexTemplate(pkg, baseUrl, parentPath);
+  const links: Array<{ id: string; label: string }> = [];
+  if (pkg.publicApi.some((s) => s.items.length > 0)) {
+    links.push({ id: 're-exports', label: 'Public API' });
+  }
+  if (pkg.modules.some((m) => m.name !== '__init__')) {
+    links.push({ id: 'modules', label: 'Modules' });
+  }
+  if (pkg.subpackages.length > 0) {
+    links.push({ id: 'subpackages', label: 'Subpackages' });
+  }
+  if (links.length === 0) return { html, toc: '' };
+
+  const toc = `<div class="toc-header">On this page</div><ul class="page-toc">${links
+    .map((l) => `<li class="toc-l2"><a href="#${l.id}" class="toc-link">${l.label}</a></li>`)
+    .join('')}</ul>`;
+  return { html, toc };
+}
+
+function escapeHtmlSmall(text: string): string {
+  return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+function rootRedirectTemplate(label: string, targetPath: string, baseUrl: string): string {
+  const base = baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`;
+  const targetUrl = `${base}${targetPath.replace(/^\/+/, '')}`;
+  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="refresh" content="0; url=${targetUrl}"><title>Redirecting...</title><style>body{font-family:system-ui,-apple-system,sans-serif;display:flex;justify-content:center;align-items:center;height:100vh;margin:0;background:#09090b;color:#fafafa}a{color:#ff6b35}</style></head><body><p>Redirecting to <a href="${targetUrl}">${escapeHtmlSmall(label)} documentation</a>...</p></body></html>`;
 }
 
 /**
  * Build a source link URL for GitHub/GitLab repositories.
- *
- * @param repository - Repository URL (e.g., "https://github.com/user/repo")
- * @param packageName - Package name (e.g., "mojson")
- * @param sourceFile - Source file path relative to package (e.g., "config.mojo")
- * @returns Full URL to source file on the repository hosting platform
  */
 export function buildSourceLink(
   repository: string,
   packageName: string,
   sourceFile: string
 ): string {
-  // Normalize repository URL (remove trailing slash)
   const repoUrl = repository.replace(/\/$/, '');
-
-  // Determine the hosting platform and build the appropriate URL
-  if (repoUrl.includes('github.com')) {
-    // GitHub: https://github.com/user/repo/blob/main/pkg/file.mojo
-    return `${repoUrl}/blob/main/${packageName}/${sourceFile}`;
-  } else if (repoUrl.includes('gitlab.com')) {
-    // GitLab: https://gitlab.com/user/repo/-/blob/main/pkg/file.mojo
+  if (repoUrl.includes('gitlab.com')) {
     return `${repoUrl}/-/blob/main/${packageName}/${sourceFile}`;
-  } else {
-    // Generic: assume similar to GitHub structure
-    return `${repoUrl}/blob/main/${packageName}/${sourceFile}`;
   }
+  return `${repoUrl}/blob/main/${packageName}/${sourceFile}`;
 }
