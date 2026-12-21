@@ -2,15 +2,7 @@
  * Parser for mojo doc JSON output.
  */
 
-import type {
-  MojoDocOutput,
-  PackageDecl,
-  ModuleDecl,
-  FunctionDecl,
-  StructDecl,
-  TraitDecl,
-  AliasDecl,
-} from './types.js';
+import type { MojoDocOutput, PackageDecl, ModuleDecl } from './types.js';
 
 export class ParseError extends Error {
   constructor(
@@ -153,15 +145,6 @@ export function flattenModules(pkg: PackageDecl): ModuleDecl[] {
   }
 
   return modules;
-}
-
-/**
- * Get all items (functions, structs, traits, aliases) from a module.
- */
-export function getModuleItems(
-  mod: ModuleDecl
-): Array<FunctionDecl | StructDecl | TraitDecl | AliasDecl> {
-  return [...mod.functions, ...mod.structs, ...mod.traits, ...mod.aliases];
 }
 
 /**

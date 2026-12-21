@@ -131,20 +131,3 @@ export async function runMojoDoc(options: MojoDocOptions): Promise<MojoDocResult
     });
   });
 }
-
-/**
- * Check if mojo is available.
- */
-export async function checkMojoAvailable(cwd: string = process.cwd()): Promise<boolean> {
-  const usePixi = existsSync(resolve(cwd, 'pixi.toml'));
-
-  return new Promise((resolve) => {
-    const cmd = usePixi ? 'pixi' : 'mojo';
-    const args = usePixi ? ['run', 'mojo', '--version'] : ['--version'];
-
-    const proc = spawn(cmd, args, { cwd, stdio: 'pipe' });
-
-    proc.on('error', () => resolve(false));
-    proc.on('close', (code) => resolve(code === 0));
-  });
-}

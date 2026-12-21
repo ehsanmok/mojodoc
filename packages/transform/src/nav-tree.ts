@@ -138,23 +138,3 @@ export function toAnchor(name: string): string {
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '');
 }
-
-/**
- * Flatten the nav tree into a list for search/iteration.
- */
-export function flattenNavTree(nodes: NavNode[]): NavNode[] {
-  const flat: NavNode[] = [];
-
-  function visit(node: NavNode) {
-    flat.push(node);
-    for (const child of node.children) {
-      visit(child);
-    }
-  }
-
-  for (const node of nodes) {
-    visit(node);
-  }
-
-  return flat;
-}
