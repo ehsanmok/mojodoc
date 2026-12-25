@@ -10,19 +10,21 @@ repository = "https://github.com/ehsanmok/mojodoc"
 
 [theme]
 preset = "inferno"
+accent = "#ff6b35"
 mode = "auto"
 logo = "docs/logo.svg"
 favicon = "docs/favicon.svg"
 custom_css = "docs/brand.css"
-footer = "mojodoc v0.3.0 · MIT Licensed · Built with mojodoc"
+footer = "mojodoc v0.3.0 · MIT"
 
 [pages]
 dir = "docs"
 title = "Documentation"
-sections = ["Start Here", "Authoring", "Distribution"]
+sections = ["Start Here", "Tutorial", "Authoring", "Distribution"]
 
 [nav]
 links = [
+  { label = "Tutorial", url = "/docs/tutorial/01-first-site/index.html" },
   { label = "Showcase", url = "https://ehsanmok.github.io/flare/" },
   { label = "mojo-forge", url = "https://prefix.dev/channels/mojo-forge" },
   { label = "Changelog", url = "https://github.com/ehsanmok/mojodoc/releases" },

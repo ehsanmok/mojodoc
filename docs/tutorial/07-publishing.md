@@ -97,5 +97,3 @@ jobs:
 In the repository, open Settings, then Pages, and choose GitHub Actions as the source. Push to `main`.
 
 Replace `you` with your account everywhere. Custom domains and troubleshooting are covered in [Publishing](../publishing.md), and the output files in [llms.txt and agent output](../llms-txt.md).
-
-That is the whole path, from a docstring to a published site.

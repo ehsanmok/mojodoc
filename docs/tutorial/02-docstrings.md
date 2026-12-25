@@ -68,7 +68,7 @@ def main() raises:
 4 5.0 9.0
 ```
 
-Three things to notice. The struct docstring is raw (`r"""`), so Mojo leaves backslashes such as `\frac` alone. `$...$` and `$$...$$` become typeset math. A `> [!NOTE]` quote becomes a callout box; `TIP`, `IMPORTANT`, `WARNING` and `CAUTION` work the same way.
+The struct docstring is raw (`r"""`), so Mojo leaves backslashes such as `\frac` alone. `$...$` and `$$...$$` become typeset math. A `> [!NOTE]` quote becomes a callout box; `TIP`, `IMPORTANT`, `WARNING` and `CAUTION` work the same way.
 
 ## Add it to the package
 
