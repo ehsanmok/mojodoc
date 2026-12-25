@@ -7,7 +7,7 @@ summary: Document a trait, a struct and a parameterized function, and find what 
 
 # 2. Writing docstrings
 
-The reference pages are only as good as the docstrings. This chapter shows which parts of a docstring end up where.
+`Args:` alone does not document a struct, a trait or a compile-time parameter. This chapter covers each, and shows where the parts of a docstring end up on the page.
 
 ![Each part of a docstring becomes a part of the page](../diagrams/tutorial-docstring.excalidraw.svg)
 
@@ -185,7 +185,7 @@ Without `-v` the build succeeds quietly.
 
 ## Common mistakes
 
-- A `$$` formula in a plain `"""` docstring. Use `r"""`.
+- A formula with backslashes in a plain `"""` docstring. `mojo doc` stops with `invalid escape sequence`. Use `r"""`.
 - Describing an argument that no longer exists. `mojodoc` renders what you wrote, so keep the `Args:` names matching the signature.
 
 Next: [3. The public API](03-public-api.md).

@@ -41,7 +41,7 @@ Version 0.1.0. Full API reference in one file: [llms-full.txt](https://you.githu
 Import from the package root: `from tinystats import Summary, clamp, mean`.
 ```
 
-Keep the trailing slash. To preview locally afterwards, build again without `--base-url`, or the pages will ask your local server for `https://you.github.io/...` files.
+Keep the trailing slash. To preview locally afterwards, build again without `--base-url`, or the local pages will load their styles and links from `https://you.github.io/`.
 
 ## Deploy with GitHub Actions
 

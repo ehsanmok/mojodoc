@@ -7,7 +7,7 @@ summary: Explain the variance with a formula, a Mermaid flowchart and a light an
 
 # 6. Diagrams and math
 
-Some things are quicker to see than to read. This chapter fills in the variance guide.
+The variance guide from chapter 4 has one sentence of text. This chapter adds a formula and diagrams to it.
 
 ![Choosing between KaTeX, Mermaid and Excalidraw](../diagrams/tutorial-diagram-choice.excalidraw.svg)
 

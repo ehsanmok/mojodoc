@@ -61,7 +61,7 @@ File paths are relative to `mojodoc.toml`. A missing file stops the build with `
 
 ![Theme layers: defaults, preset, accent, custom CSS](../diagrams/customization-layers.excalidraw.svg)
 
-Later layers win: the preset sets the palette, `accent` changes `--ember`, and your stylesheet loads last. There is one exception to know about. A preset other than `inferno` defines its own light-mode accent with a more specific selector, which beats `accent`. That is why `brand.css` above sets `--ember` again for light mode.
+Read the diagram from left to right. The preset (1) sets the palette, and `accent`, `mode` and the fonts (2) adjust it. Your stylesheet (3) loads after both, so its rules win over theirs. The last box holds the logo, favicon, footer and ordering, which add content to the page and leave the colors alone. There is one exception to the order. A preset other than `inferno` defines its own light-mode accent with a more specific selector, which beats `accent`. That is why `brand.css` above sets `--ember` again for light mode.
 
 For the same reason, write `:root[data-theme="..."]` when you override a color. A bare `:root` loses against the preset's light palette.
 
