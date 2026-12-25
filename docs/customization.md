@@ -43,6 +43,9 @@ font_sans = '"Plus Jakarta Sans", system-ui, sans-serif'
 font_mono = '"Berkeley Mono", "JetBrains Mono", monospace'
 ```
 
+> [!NOTE]
+> In light mode, the `midnight`, `nord`, `paper` and `forest` presets keep their own accent. To override it there, set `--ember` under `:root[data-theme="light"]` in `custom_css`.
+
 > [!TIP]
 > When `font_sans` or `font_mono` is set, `mojodoc` omits the Google Fonts `<link>` so self-hosted or system fonts render without external requests.
 
@@ -62,12 +65,12 @@ Inside `brand.css`, you can override any of `mojodoc`'s CSS variables:
 
 | Variable | Role |
 | --- | --- |
-| `--ember` / `--ember-strong` | Primary accent and hover state |
-| `--bg-base` / `--bg-surface` / `--bg-elevated` | Page background, cards, and modals |
+| `--ember` / `--ember-glow` | Primary accent and hover state |
+| `--bg-void` / `--bg-surface` / `--bg-elevated` | Page background, cards, and modals |
 | `--text-primary` / `--text-secondary` / `--text-muted` | Body, secondary, and caption text |
 | `--border-subtle` / `--border-default` | Dividers and card borders |
 | `--font-sans` / `--font-mono` | UI/prose and code fonts |
-| `--sidebar-w` / `--toc-w` / `--header-h` | 3-column layout dimensions |
+| `--sidebar-width` / `--toc-width` / `--header-height` | 3-column layout dimensions |
 
 ## Navigation, ordering, and hiding internals
 
@@ -89,17 +92,14 @@ links = [
 
 ## Complete `mojodoc.toml` reference
 
-```toml
-[package]
-name = "mylib"
-version = "1.0.0"
+The project name and version come from `[workspace]` (or `[package]`) in `pixi.toml`.
 
+```toml
 [site]
 title = "mylib"
 description = "Fast Mojo utilities."
 base_url = "https://you.github.io/mylib/"
 repository = "https://github.com/you/mylib"
-edit_link = true
 
 [theme]
 preset = "inferno"

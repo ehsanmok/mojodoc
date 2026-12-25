@@ -115,11 +115,11 @@ mojodoc [path] [options]
 | `-c, --config <path>` | Explicit path to `mojodoc.toml` |
 | `--pages-only` | Build Markdown pages only without invoking `mojo doc` |
 | `--from-json <file>` | Render from a saved `mojo doc` JSON file |
-| `--no-diagnose` | Silence missing-docstring diagnostics from `mojo doc` |
-| `-v, --verbose` | Print warnings and stack traces |
+| `-v, --verbose` | Print warnings, including missing docstrings, and stack traces |
 
 ## Next steps
 
+- [Follow the tutorial from an empty folder to a published site](tutorial/01-first-site.md)
 - [Walk through the bundled `ember` stub library in the API generation tutorial](api-tutorial.md)
 - [Add tutorials, callouts, and pages-only sites](guides-and-pages.md)
 - [Choose a theme preset and customize the look](customization.md)

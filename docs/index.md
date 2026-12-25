@@ -97,6 +97,7 @@ Mojo libraries published with `mojodoc`:
 ## Where to go next
 
 - [Getting started](getting-started.md): install from `mojo-forge`, run your first build, and write Mojo docstrings.
+- [Tutorial](tutorial/01-first-site.md): document a small package step by step, from the first docstring to GitHub Pages.
 - [API generation tutorial](api-tutorial.md): walk through the bundled `ember` stub Mojo library alongside its generated API pages.
 - [Guides and pages](guides-and-pages.md): add tutorials, callouts, frontmatter, or run in `--pages-only` mode.
 - [Customization](customization.md): pick a theme preset, adjust colors and fonts, add a logo, and configure navigation.

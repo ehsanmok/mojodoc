@@ -18,16 +18,16 @@ The diagrams in these docs were generated locally with [`@excalidraw/cli`](https
 Describe nodes, groups, and edges in a JSON spec, let `@excalidraw/cli` size shapes and route arrows, and check for overlaps with `check --strict`:
 
 ```bash
-npx @excalidraw/cli diagram arch.json --style excalidraw --out docs/diagrams/arch.excalidraw
-npx @excalidraw/cli check docs/diagrams/arch.excalidraw --strict
+npx @excalidraw/cli@latest diagram arch.json --style excalidraw --out docs/diagrams/arch.excalidraw
+npx @excalidraw/cli@latest check docs/diagrams/arch.excalidraw --strict
 ```
 
 ### 2. Render both light and dark SVGs
 
 ```bash
-npx @excalidraw/cli render docs/diagrams/arch.excalidraw --theme light --padding 24 \
+npx @excalidraw/cli@latest render docs/diagrams/arch.excalidraw --theme light --padding 24 \
   --out docs/diagrams/arch.excalidraw.svg
-npx @excalidraw/cli render docs/diagrams/arch.excalidraw --theme dark --padding 24 \
+npx @excalidraw/cli@latest render docs/diagrams/arch.excalidraw --theme dark --padding 24 \
   --out docs/diagrams/arch.dark.excalidraw.svg
 ```
 

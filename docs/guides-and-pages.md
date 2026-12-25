@@ -43,8 +43,8 @@ summary: Install mojodoc and build your first documentation site.
 | Field | Default | Purpose |
 | --- | --- | --- |
 | `title` | First `# Heading` or filename | Sidebar label, `<title>`, and search title |
-| `section` | First path segment or `""` | Groups pages under sidebar sections |
-| `order` | `100` | Sort order within a section (ties sort alphabetically) |
+| `section` | Folder name, or `Start here` at the top level | Groups pages under sidebar sections |
+| `order` | `1000` | Sort order within a section (ties sort alphabetically) |
 | `summary` | First paragraph | `<meta name="description">`, search snippet, and `llms.txt` blurb |
 
 ## Pages-only mode

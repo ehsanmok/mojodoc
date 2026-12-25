@@ -7,7 +7,7 @@ summary: Walk through the bundled `ember` stub Mojo library to see how docstring
 
 # API generation tutorial
 
-This site builds its live API Reference from a small stub Mojo library bundled at [`examples/showcase/ember/`](https://github.com/ehsanmok/mojodoc/tree/main/examples/showcase/ember). You can use it as a reference when documenting your own Mojo package.
+This site builds its live API Reference from a small stub Mojo library bundled at [`examples/showcase/ember/`](https://github.com/ehsanmok/mojodoc/tree/main/examples/showcase/ember). You can use it as a reference when documenting your own Mojo package. To build a package of your own step by step, start with the [tutorial](tutorial/01-first-site.md).
 
 > [!TIP]
 > Each link below jumps directly to the generated API page for `ember` so you can compare the Mojo source against the rendered HTML.
